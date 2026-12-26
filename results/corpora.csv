@@ -1,0 +1,5 @@
+corpus,part,n,families,unique_inputs,min_tokens,max_tokens,truncated,steps
+R,dev,4000,4000,3997,4,35243,1017,1408568
+R,test,4000,4000,3994,7,22989,1035,1394530
+H,dev,8000,2000,7999,13,2592,2324,3004334
+H,test,8000,2000,7999,14,1808,2233,3012457

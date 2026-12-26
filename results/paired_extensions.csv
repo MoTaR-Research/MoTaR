@@ -1,0 +1,11 @@
+contrast,delta_pp,lower_pp,upper_pp,draws,n,unit,seed
+reflection_stable_minus_signed_macro,7.256060937500003,6.600255794230599,7.9569329122443655,4096,12000,"texts, paired release clusters",776041
+reflection_stable_minus_signed_H2,11.990693750000004,10.980696874999998,12.9947703125,4096,8000,"texts, paired release clusters",776041
+edited_draft_crc_minus_r0_ALL,8.05,6.2,10.05,4096,2000,matched families,8762
+edited_draft_crc_minus_r0_arxiv,9.2,5.6,12.8,4096,500,matched families,8762
+edited_draft_crc_minus_r0_writing,11.0,7.2,14.8,4096,500,matched families,8762
+edited_draft_crc_minus_r0_news,7.6,4.0,11.2,4096,500,matched families,8762
+edited_draft_crc_minus_r0_essay,4.4,0.6,8.2,4096,500,matched families,8762
+Evo_AUROC_crc_minus_r0,-1.5895833333333442,-2.265388938439425,-0.961160390103441,4096,1132,original-text and input groups,776043
+Evo_AUROC_crc_minus_no_mode,-1.7323611111111137,-2.3205949333079885,-1.256416921910851,4096,1132,original-text and input groups,776043
+Evo_AUROC_crc_minus_no_tail,1.5537499999999982,1.0087134600226422,2.0989456204074304,4096,1132,original-text and input groups,776043

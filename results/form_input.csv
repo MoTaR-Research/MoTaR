@@ -1,0 +1,5 @@
+split,documents,different_text,different_prefix,positions
+R_dev,4000,2893,2882,1308113
+R_test,4000,2880,2869,1288264
+H_dev,8000,7757,7755,2953417
+H_test,8000,7761,7757,2961108

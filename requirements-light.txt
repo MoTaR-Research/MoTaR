@@ -1,0 +1,4 @@
+# Enough for the tests and audits. Any recent CPU build works.
+numpy
+pandas
+torch

@@ -1,0 +1,32 @@
+{
+  "development_table_rows": {
+    "D01": 142,
+    "D02": 278,
+    "D03": 135,
+    "D04": 388,
+    "D05": 418,
+    "D06": 356,
+    "D07": 72,
+    "D08": 235,
+    "D09": 258,
+    "D10": 190,
+    "D11": 35,
+    "D12": 112,
+    "D13": 99
+  },
+  "development_rule": "On each of the two previously unused development subsets use thresholds learned from clean design only. Proceed with this one method if the paired pooled mean AUC, domain mean AUC and mean F1 improve over both baselines in that subset. Inspect every loss. Neither subset replaces any of the predeclared final gates. No alternative on either split.",
+  "primary_configuration": {
+    "order": 8,
+    "head_plus": 0.5,
+    "head_minus": 2.0,
+    "tail_scale": 0.25,
+    "temperature": 0.125,
+    "clock": "position",
+    "entropy_power": 2.0,
+    "ridge": 1.0,
+    "bias_scale": 1.0,
+    "variance": "projected",
+    "choice": "both"
+  },
+  "events": "D01-D13 include both controls and related grid settings. Internal selection and confirmation were used to assess a single fixed score."
+}

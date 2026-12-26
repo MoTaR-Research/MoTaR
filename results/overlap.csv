@@ -1,0 +1,9 @@
+key,unit,num_groups,max_size,overlapping_rows
+base,H_dev,1999,8,0
+base,H_test,2000,4,0
+base,R_dev,3985,3,47
+base,R_test,3979,3,44
+strict,H_dev,1425,552,2000
+strict,H_test,1443,608,2000
+strict,R_dev,3471,3,1053
+strict,R_test,3447,4,1068

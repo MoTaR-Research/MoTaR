@@ -1,0 +1,9 @@
+method,task,fit,sign,cut,dev_n
+fast,R2,full,1,1.546875,4000
+binoculars,R2,full,-1,0.9363754725047305,4000
+fast,H3,full,1,2.203125,4000
+binoculars,H3,full,-1,0.8773200766034485,4000
+fast,H2,full,1,1.8671875,8000
+binoculars,H2,full,-1,0.9203900182225327,8000
+fast,H1,full,1,0.8515625,4000
+binoculars,H1,full,-1,0.9591973529878581,4000

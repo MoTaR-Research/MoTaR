@@ -1,0 +1,254 @@
+{
+  "commit": "0ddf18ef50f352c9c996d9fe68c9895da34914ca",
+  "model": "tiiuae/falcon-7b@ec89142b67d748a1865ea4451372db8313ada0d8",
+  "precision": "legacy BF16 one text per call and fp32 moments with double reductions",
+  "python": "3.11.11",
+  "numpy": "1.26.4",
+  "primary": "crc",
+  "config": {
+    "order": 8,
+    "head_plus": 0.5,
+    "head_minus": 2.0,
+    "tail_scale": 0.25,
+    "temperature": 0.125,
+    "clock": "position",
+    "entropy_power": 2.0,
+    "ridge": 1.0,
+    "bias_scale": 1.0,
+    "variance": "projected",
+    "choice": "both"
+  },
+  "tasks": [
+    "R2",
+    "H3",
+    "H2",
+    "H1"
+  ],
+  "test_n": {
+    "R_test": 4000,
+    "H_test": 8000
+  },
+  "transfer_n": {
+    "E_all": 2400,
+    "X_ar": 2000,
+    "X_zh": 2000,
+    "X_fr": 2000,
+    "X_es": 2000
+  },
+  "bootstrap": {
+    "seed": 776041,
+    "iterations": 4096,
+    "cluster": [
+      "base",
+      "strict"
+    ],
+    "first": "difference in equal-weight mean of four pooled AUROC values"
+  },
+  "additional": [
+    "fast",
+    "binoculars"
+  ],
+  "controls": [
+    "crc",
+    "r0",
+    "eq7",
+    "meanstd",
+    "signed",
+    "fastsame",
+    "avglogp",
+    "negentropy",
+    "neglogrank",
+    "ts",
+    "lrr_mid",
+    "temp07",
+    "length",
+    "mode_center",
+    "mode_raw",
+    "pit_mid",
+    "signed_rms",
+    "weight_nts",
+    "weight_signed",
+    "entropy_nts",
+    "support_only",
+    "nts_support",
+    "signed_support",
+    "hard09",
+    "no_ties_mid",
+    "no_mode",
+    "no_tail",
+    "dual_only",
+    "reverse",
+    "uniform",
+    "information",
+    "hard",
+    "unscaled",
+    "mean_sd",
+    "no_ridge",
+    "unit",
+    "uniform_tail",
+    "no_offset",
+    "positive",
+    "negative",
+    "order1",
+    "order4",
+    "order16",
+    "plus_quarter",
+    "plus_unit",
+    "minus_unit",
+    "minus_three",
+    "tau_half",
+    "tau_twice",
+    "tail_half",
+    "tail_twice",
+    "ridge_half",
+    "ridge_twice"
+  ],
+  "crops": {
+    "p50": [
+      "fraction",
+      0.5
+    ],
+    "p75": [
+      "fraction",
+      0.75
+    ],
+    "p90": [
+      "fraction",
+      0.9
+    ],
+    "drop4": [
+      "trim",
+      4
+    ],
+    "drop16": [
+      "trim",
+      16
+    ],
+    "cap64": [
+      "cap",
+      64
+    ],
+    "cap128": [
+      "cap",
+      128
+    ],
+    "cap256": [
+      "cap",
+      256
+    ]
+  },
+  "diagnostics": {
+    "no_mode": {
+      "head_plus": 0.0,
+      "head_minus": 0.0
+    },
+    "no_tail": {
+      "tail_scale": 0.0
+    },
+    "dual_only": {
+      "head_plus": 0.0,
+      "head_minus": 0.0,
+      "tail_scale": 0.0
+    },
+    "reverse": {
+      "clock": "reversed"
+    },
+    "uniform": {
+      "clock": "constant"
+    },
+    "information": {
+      "clock": "information"
+    },
+    "hard": {
+      "temperature": 0.0
+    },
+    "unscaled": {
+      "variance": "raw"
+    },
+    "mean_sd": {
+      "variance": "mean_sd"
+    },
+    "no_ridge": {
+      "ridge": 0.0
+    },
+    "unit": {
+      "head_plus": 1.0,
+      "head_minus": 1.0
+    },
+    "uniform_tail": {
+      "entropy_power": 0.0
+    },
+    "no_offset": {
+      "bias_scale": 0.0
+    },
+    "positive": {
+      "choice": "positive"
+    },
+    "negative": {
+      "choice": "negative"
+    },
+    "order1": {
+      "order": 1
+    },
+    "order4": {
+      "order": 4
+    },
+    "order16": {
+      "order": 16
+    },
+    "plus_quarter": {
+      "head_plus": 0.25
+    },
+    "plus_unit": {
+      "head_plus": 1.0
+    },
+    "minus_unit": {
+      "head_minus": 1.0
+    },
+    "minus_three": {
+      "head_minus": 3.0
+    },
+    "tau_half": {
+      "temperature": 0.0625
+    },
+    "tau_twice": {
+      "temperature": 0.25
+    },
+    "tail_half": {
+      "tail_scale": 0.125
+    },
+    "tail_twice": {
+      "tail_scale": 0.5
+    },
+    "ridge_half": {
+      "ridge": 0.5
+    },
+    "ridge_twice": {
+      "ridge": 2.0
+    }
+  },
+  "number_of_registered_rows": {
+    "main": 25,
+    "domains": 17,
+    "extra_domain_f1": 17
+  },
+  "minimum_strict_increases": {
+    "domain": 16,
+    "domain_plus_f1": 19,
+    "main": 23
+  },
+  "printed_half_unit": {
+    "auc": 0.0005,
+    "f1": 0.005
+  },
+  "group_seed": 20261226,
+  "design_folds": [
+    0,
+    1,
+    2
+  ],
+  "selection_fold": 3,
+  "confirmation_fold": 4,
+  "rule": "For the 17 domains, also with pooled F1, and then with both pooled metrics, require the listed strict increases. Compare to the pointwise higher of the rounded upper bound and the source replay. Repeat against joint variance. Require positive changes of each mean and positive lower endpoints for the primary paired AUROC changes against both measured controls.",
+  "chronology": "The executable reference was run before development. One candidate was fixed before the two internal holds. English test scoring included the listed controls. Other audits following test scoring cannot replace that candidate."
+}
