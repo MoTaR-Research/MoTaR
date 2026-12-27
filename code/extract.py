@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from benchmark import SPLITS, rows
-from detectors import encode, cpd_one, source_nts, stable_nts
+from detectors import encode, source_nts, stable_nts
 from motar import FIELDS, DELTA
 from surface import flatten
 
@@ -127,7 +127,7 @@ def store(path, offset, ids, stats, base, extra, metadata, start):
 
 
 @torch.inference_mode()
-def shard(model, tk, items, normalized=False, cpd=False):
+def shard(model, tk, items, normalized=False, stable_scale=False):
     dev = model.get_input_embeddings().weight.device
     observations = []
     base = []
@@ -141,15 +141,15 @@ def shard(model, tk, items, normalized=False, cpd=False):
         legacy = source_nts(logits, tok[1:])
         a = summarize(logits, tok[1:])
         b = controls(a, legacy)
-        # The independent CPD replay uses the algebraic gap from centred logits.
+        # The precision comparison uses the algebraic gap from centred logits.
         # The surface experiment reused each unmodified trace when the IDs matched.
         # These choices affect only the two floating-point scale diagnostics.
         changed = normalized and not torch.equal(tok.cpu(), encode(tk, text))
-        if cpd or changed:
+        if stable_scale or changed:
             aux = stable_nts(dict(zip(KEYS, a.T)))
             for key, value in aux.items():
                 b[NAMES.index(key)] = value
-        vals = [cpd_one(model, tok, logits)] if cpd else []
+        vals = []
         if not np.isfinite(b).all() or not np.isfinite(vals).all():
             raise FloatingPointError(f"nonfinite detector at position {len(ids)} in shard")
         observations.append(a)
@@ -173,7 +173,7 @@ def args():
     p.add_argument("--proxy", choices=["falcon", "q05"], default="falcon")
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--split", nargs="+", choices=DS, default=list(SPLITS))
-    p.add_argument("--cpd", action="store_true")
+    p.add_argument("--stable-scale", action="store_true")
     p.add_argument("--normalized", action="store_true")
     p.add_argument("--worker", type=int, default=0)
     p.add_argument("--workers", type=int, default=1)
@@ -232,7 +232,7 @@ def main():
             meta = dict(
                 proxy=a.proxy,
                 normalized=a.normalized,
-                cpd=a.cpd,
+                stable_scale=a.stable_scale,
                 split=split,
                 count=min(len(data) - i, BLOCK),
             )
@@ -249,7 +249,7 @@ def main():
                         raise ValueError(f"incompatible cached record {path}")
                 continue
             tic = time.perf_counter()
-            trace = shard(m, tk, data[i : i + BLOCK], normalized=a.normalized, cpd=a.cpd)
+            trace = shard(m, tk, data[i : i + BLOCK], normalized=a.normalized, stable_scale=a.stable_scale)
             store(path, *trace, meta, i)
             print(split, i, len(trace[3]), round(time.perf_counter() - tic, 3), flush=True)
 

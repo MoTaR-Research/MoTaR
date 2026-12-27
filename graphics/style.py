@@ -1,0 +1,89 @@
+"""Shared print-scale style. Figures are drawn at final size, so 1 figure point is 1 printed point."""
+from pathlib import Path
+import os
+import matplotlib as mpl
+mpl.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib import font_manager as fm
+
+HERE = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("MOTAR_RESULTS", HERE.parent / "results"))
+OUT = Path(os.environ.get("MOTAR_FIGURES", HERE.parent / "build" / "figures"))
+FONT = Path(os.environ.get("TIMES_NEW_ROMAN", "/System/Library/Fonts/Supplemental/Times New Roman.ttf"))
+fm.fontManager.addfont(str(FONT))
+NAME = fm.FontProperties(fname=str(FONT)).get_name()
+COLUMN, TEXT = 219.086 / 72.27, 455.244 / 72.27      # ACL column and text widths, inches
+SIZE = 10.4                                           # between 10 pt captions and 10.95 pt body
+LOW, HIGH = 10 / 72.27 * 72, 10.95 / 72.27 * 72
+BLUE, ORANGE, GREEN = "#1f5fa8", "#d9730d", "#2f9e77"  # MoTaR, NTS, green accent
+PURPLE, OCHRE, TEAL = "#7a3fa0", "#b07a00", "#00869b"  # groupings that are not methods
+INK, RULE = "#111111", "#8a8a8a"
+mpl.rcParams.update({
+    "font.family": NAME, "font.size": SIZE, "axes.labelsize": SIZE, "xtick.labelsize": SIZE,
+    "ytick.labelsize": SIZE, "legend.fontsize": SIZE, "axes.titlesize": SIZE, "font.weight": "normal",
+    "axes.labelweight": "normal", "axes.grid": False, "axes.linewidth": .7, "axes.edgecolor": INK,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.labelcolor": INK, "text.color": INK,
+    "xtick.color": INK, "ytick.color": INK, "xtick.major.size": 2.6, "ytick.major.size": 2.6,
+    "xtick.major.width": .7, "ytick.major.width": .7, "xtick.major.pad": 2.2, "ytick.major.pad": 2.2,
+    "axes.labelpad": 2.5, "pdf.fonttype": 42, "axes.unicode_minus": True, "legend.frameon": False,
+    "text.usetex": False, "mathtext.default": "regular"})
+
+
+def table(name):
+    return pd.read_csv(DATA / f"{name}.csv")
+
+
+def canvas(width, height_bp):
+    fig = plt.figure(figsize=(width, height_bp / 72))
+    fig.W, fig.H = width * 72, height_bp
+    return fig
+
+
+def axes(fig, left, bottom, width, height):
+    """Axes from printed points."""
+    return fig.add_axes([left / fig.W, bottom / fig.H, width / fig.W, height / fig.H])
+
+
+def legend(fig, ax, handles, labels, ncol, gap=3, **kw):
+    """Borderless legend centred just above the plotting area."""
+    box = ax.get_position()
+    opt = dict(handlelength=1.75, handletextpad=.4, columnspacing=1.0, labelspacing=.22, borderpad=0, borderaxespad=0)
+    opt.update(kw)
+    return fig.legend(handles, labels, loc="lower center", ncol=ncol,
+                      bbox_to_anchor=((box.x0 + box.x1) / 2, box.y1 + gap / fig.H), **opt)
+
+
+def letter(fig, ax, text, y=1):
+    """Panel letter centred below the x-axis label."""
+    box = ax.get_position()
+    fig.text((box.x0 + box.x1) / 2, y / fig.H, text, ha="center", va="bottom")
+
+
+def save(fig, name):
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    boxes = []
+    for t in fig.findobj(mpl.text.Text):
+        s = t.get_text()
+        if not (s.strip() and t.get_visible()):
+            continue
+        b = t.get_window_extent(r)
+        if b.width == 0:
+            continue
+        assert "$" not in s, ("mathtext", s)
+        assert t.get_fontname() == NAME and t.get_weight() in ("normal", 400) and t.get_style() == "normal", (s, t.get_fontname())
+        assert LOW - 1e-6 <= t.get_fontsize() <= HIGH + 1e-6, (s, t.get_fontsize())
+        assert b.x0 >= -.5 and b.y0 >= -.5 and b.x1 <= fig.bbox.width + .5 and b.y1 <= fig.bbox.height + .5, ("outside", s, b.bounds)
+        boxes.append((s, b))
+    for i, (s, a) in enumerate(boxes):
+        for u, b in boxes[i + 1:]:
+            w = min(a.x1, b.x1) - max(a.x0, b.x0); h = min(a.y1, b.y1) - max(a.y0, b.y0)
+            assert not (w > 1.0 and h > 2.5), ("overlap", s, u)
+    for ax in fig.axes:
+        assert not ax.get_title()
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / f"{name}.pdf", metadata={"Creator": None, "Producer": None, "CreationDate": None})
+    print(f"{name}: {fig.W:.1f} x {fig.H:.1f} bp, {len(boxes)} labels at {SIZE} bp")
+    plt.close(fig)

@@ -55,7 +55,7 @@ def main():
         p.add_argument("--" + arg, required=True, type=Path)
     p.add_argument("--proxy", choices=["falcon", "q05"], default="falcon")
     p.add_argument("--allow-verified-falcon-code", action="store_true")
-    p.add_argument("--cpd", action="store_true")
+    p.add_argument("--stable-scale", action="store_true")
     a = p.parse_args()
     if a.proxy == "falcon" and not a.allow_verified_falcon_code:
         raise ValueError("verify the local Falcon files first")
@@ -64,14 +64,12 @@ def main():
     sys.path.append(str(a.nts.resolve()))
     rules = pd.read_csv(a.risk, float_precision="round_trip")
     context = json.loads((a.risk.parent / "conditions.json").read_text())
-    if context["proxy"] != a.proxy or context["normalized"] or context["cpd"] != a.cpd:
+    if context["proxy"] != a.proxy or context["normalized"] or context["stable_scale"] != a.stable_scale:
         raise ValueError("calibration and detector options differ")
     cfg = rules[(rules.part == "dev") & (rules.task.isin(["R2", "H1"]))]
     if not len(cfg) or cfg.duplicated(["method", "task", "operation"]).any():
         raise ValueError("incomplete or repeated calibration")
     names = {"r0", "meanstd", "eq7", "crc"}
-    if a.cpd:
-        names.add("cpd")
     required = {(m, t, o) for m in names for t in ["R2", "H1"] for o in ["F1", "DEV05"]}
     if set(zip(cfg.method, cfg.task, cfg.operation)) != required:
         raise ValueError("incomplete threshold coverage")
@@ -93,7 +91,7 @@ def main():
     m = m.requires_grad_(False).eval().cuda()
     report = []
     for label, texts in entries(a.cohorts):
-        z = pd.DataFrame([score_one(m, encode(tok, x), cpd=a.cpd) for x in texts])
+        z = pd.DataFrame([score_one(m, encode(tok, x)) for x in texts])
         report.extend(aggregate(z, label, cfg))
         first = ~pd.Series(texts).duplicated().values
         if not first.all():

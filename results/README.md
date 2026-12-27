@@ -9,7 +9,7 @@ Scores and rates are fractions. Columns that end in `_pp` are percentage points,
 | `meanstd`, `eq7` | NTS in higher precision, with the released scale and with the joint scale |
 | `signed` | Centered logit without reflection |
 | `dual_only`, `no_mode`, `no_tail` | MoTaR without both terms, without the modal term, without the tail term |
-| `cpd`, `fast`, `binoculars`, `irm`, `lrr_bf16` | External baselines |
+| `fast`, `binoculars`, `irm`, `lrr_bf16` | External baselines |
 | `R2`, `H3`, `H2`, `H1` | RAID and HART Levels 3, 2 and 1 |
 | `G`, `G-edit`, `H`, `H-edit` | HART machine draft, edited machine draft, human draft, edited human draft |
 | `E_all`, `X_ar`, `X_zh`, `X_fr`, `X_es` | EvoBench and HART news in four languages |

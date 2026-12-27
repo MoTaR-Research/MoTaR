@@ -35,7 +35,7 @@ def validate_shard(file, start, end):
         ref = b["base"]
         extra = b["extra"]
         assert x.shape == (len(ids) - step, len(KEYS))
-        assert ref.shape == (step, len(NAMES)) and extra.shape == (step, int(meta["cpd"]))
+        assert ref.shape == (step, len(NAMES)) and extra.shape == (step, 0)
         if not all(np.isfinite(v).all() for v in (x, ref, extra)):
             raise FloatingPointError(file)
         return ids, offset, x, ref, extra, meta
@@ -66,7 +66,7 @@ def combine(cache, split, count, detailed=True):
         tok, off, x, v, extra, md = validate_shard(p, a, b)
         if md["split"] != split:
             raise ValueError("split mismatch")
-        options.add((md["proxy"], md["normalized"], md["cpd"]))
+        options.add((md["proxy"], md["normalized"], md["stable_scale"]))
         ids.append(tok)
         lengths.append(np.diff(off))
         pending.append((x, v, extra, np.diff(off) - 1))
@@ -86,8 +86,6 @@ def combine(cache, split, count, detailed=True):
         z, detail = (suite if detailed else core)(feature, step, controls)
         if detailed:
             z["information_reset"] = local_information(feature, step)
-        if md["cpd"]:
-            z["cpd"] = extra[:, 0]
         tables.append(pd.DataFrame(z))
         details.append(pd.DataFrame(detail))
     pred = pd.concat(tables, ignore_index=True)
@@ -134,7 +132,7 @@ def evaluate(data, pred, meta):
     result = []
     cuts = {}
     info = {}
-    include = list(FOCUS) + (["cpd"] if "cpd" in pred["R_dev"] else [])
+    include = list(FOCUS)
     arms = {k: {} for k in include}
     risk = []
     for c in "RH":
@@ -318,7 +316,7 @@ def do_report(data, cache, out, detailed=True, uncertainty=True, extra=(), refer
             dict(
                 proxy=mode[0],
                 normalized=mode[1],
-                cpd=mode[2],
+                stable_scale=mode[2],
                 groups="original" if reference_cache else "current",
             ),
             indent=2,

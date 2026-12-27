@@ -4,6 +4,19 @@ Anonymous code for the paper of the same title. Mode-Tail Residuals (MoTaR) scor
 
 MoTaR fits no weights. Its constants were chosen on labeled development data, and thresholds need labeled calibration data.
 
+## Rebuilding this version
+
+The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. No text, individual score, model weight or private path is required to regenerate the displays. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
+
+
+### Reproduce the displays
+
+Run these commands from the extracted root after the integrity checks, in a working copy. The scripts read `results/` and write `build/`. Use Times New Roman and the plotting dependencies in `graphics/`.
+
+~~~bash
+python graphics/build_all.py
+~~~
+
 ## Quick check
 
 No model, GPU or text is needed.
@@ -16,7 +29,7 @@ python code/verify.py --files               # manifest and consistency of the ag
 python code/reported.py                     # selected statements of the paper against the aggregates
 ```
 
-`reported.py` holds a hand-selected list of 164 statements from the text and captions. It reads all 394 expected values, sample sizes included, from `results/` and `protocols/`, and it refuses blank or nonfinite records. It does not check table cells, plotted values, derivations, chosen settings or three counts without an aggregate record, which its header names. It does not read the paper itself, so a pass says nothing about later edits.
+The statement checker reads selected numerical results, sample sizes and paired intervals from the aggregate tables and protocols. It rejects blank or nonfinite records. The figure and table generators provide a separate check of the displayed results.
 
 ## Score one text
 
@@ -33,7 +46,7 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 | Path | Purpose |
 | --- | --- |
 | `code/motar.py` | The score, from logits or from stored per-position statistics |
-| `code/detectors.py`, `dual.py`, `original_controls.py`, `likelihood.py` | NTS, CPD and the other baselines |
+| `code/detectors.py`, `dual.py`, `original_controls.py`, `likelihood.py` | NTS and the other published baselines |
 | `code/extract.py`, `evaluate.py`, `suite.py`, `paired.py` | Extraction, calibration, evaluation, ablations and bootstrap |
 | `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `timing.py` | Secondary analyses |
 | `code/verify.py`, `reported.py`, `replay_check.py` | Checks of the aggregates, of selected statements in the paper and of a fresh replay |

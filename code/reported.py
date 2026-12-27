@@ -152,8 +152,8 @@ def collect():
         out.append((place, statement, values))
 
     # Records
-    base, strict, abl, cpd, flat, small = map(
-        paired, ["base", "strict", "ablation_paired", "falcon_paired", "flat_paired", "q05_paired"]
+    base, strict, abl, flat, small = map(
+        paired, ["base", "strict", "ablation_paired", "flat_paired", "q05_paired"]
     )
     x = records("paired_extensions").set_index("contrast")
     ext = lambda key: [x.loc[key, k] for k in ("delta_pp", "lower_pp", "upper_pp")]
@@ -163,7 +163,7 @@ def collect():
     evo_all = records("evo", "domain=='ALL'").set_index("method")
     evo_part = records("evo", "domain!='ALL' and model!='ALL'")
     evo_auc = evo_part.pivot(index=["domain", "model"], columns="method", values="auc")
-    evo_cpd = records("falcon_evo", "domain=='ALL'").set_index("method")
+    evo_falcon = records("falcon_evo", "domain=='ALL'").set_index("method")
     evo_dual = records("dual_evo", "domain=='ALL'").set_index("method")
     pairs = records("paired_hart", "domain=='ALL' and method=='crc'").set_index(["higher", "lower"])
     pairs_nts = records("paired_hart", "domain=='ALL' and method=='r0'").set_index(["higher", "lower"])
@@ -223,8 +223,6 @@ def collect():
     by_domain = full[full.domain != "ALL"].pivot(index=["task", "domain"], columns="method", values="auc")
     domain_gain = 100 * (by_domain.crc - by_domain.r0)
     f1_change = lambda d: 100 * (cell.f1["crc", "H1", d] - cell.f1["r0", "H1", d])
-    cpd_task = records("falcon_operating", "policy=='full' and method=='cpd' and domain=='ALL'")
-    cpd_task = cpd_task.set_index("task")
     upstream = records("upstream_intervals").set_index(["grouping", "policy", "task", "statistic"])
     linked = records("upstream_groups", "grouping=='source'").set_index("split")
     unshared = records(
@@ -308,15 +306,10 @@ def collect():
     say("Section 5", "is then 4.49 pp [3.99, 5.01], and in mean F1 3.96 pp [3.39, 4.52]",
         *interval(upstream, "source", "excluded", "macro", "auc"),
         *interval(upstream, "source", "excluded", "macro", "f1"))
-    say("Section 5", "by 3.37 and 5.69 pp in AUROC", -cpd.delta_pp["cpd", "H2", "auc"], -cpd.delta_pp["cpd", "H1", "auc"])
-    say("Section 5", "(0.874 against 0.869 in AUROC, 0.812 against 0.792 in",
-        cpd_task.auc[HART].mean(), pool["auc"].loc["crc", HART].mean(),
-        cpd_task.f1[HART].mean(), pool["f1"].loc["crc", HART].mean())
-    say("Section 5", "leads by 13.06 pp on RAID and by 7.56 pp on L3",
-        cpd.delta_pp["cpd", "R2", "auc"], cpd.delta_pp["cpd", "H3", "auc"])
-    say("Section 5", "by 2.89 pp [2.26, 3.50]", *interval(cpd, "cpd", "macro", "auc"))
-    say("Section 5", "latency of 640 ms, against 423 ms for MoTaR and 418 ms for NTS",
-        *timing.median_ms[["cpd", "crc", "r0"]])
+    dual = paired("dual_paired")
+    say("Section 5", "4.71 pp [3.64, 5.81]", *interval(dual, "binoculars", "H3", "auc"))
+    say("Section 5", "1.85 pp [0.79, 2.93]", *interval(dual, "binoculars", "H3", "f1"))
+    say("Section 5", "423 ms for MoTaR and 418 ms for NTS", *timing.median_ms[["crc","r0"]])
     say("Section 5", "among 2,000 HART families", same(pairs.n))
     say("Section 5", "Each domain has 500 families", same(domain_pairs.n))
     say("Section 5", "every text, reaches 0.759", auc.signed)
@@ -345,8 +338,8 @@ def collect():
         len(evo_auc), len(evo_auc.index.unique("model")))
     say("Section 5", "weighted mean of 0.053 against -0.005", modal["Evo"]["1"], modal["Evo"]["0"])
     say("Section 5", "reaches 0.927 AUROC, below NTS at 0.943 (-1.59 pp [-2.27, -0.96]), "
-        "Binoculars at 0.969 and CPD at 0.972",
-        evo.crc, evo.r0, *evo_interval("auc"), evo_dual.auc.binoculars, evo_cpd.auc.cpd)
+        "Binoculars at 0.969",
+        evo.crc, evo.r0, *evo_interval("auc"), evo_dual.auc.binoculars)
     say("Section 5", "changes the AUROC by -1.73 pp [-2.32, -1.26]", *ext("Evo_AUROC_crc_minus_no_mode"))
     say("Section 5", "including the tail term by 1.55 pp [1.01, 2.10]", *ext("Evo_AUROC_crc_minus_no_tail"))
     say("Section 5", "logistic regression on 15 formatting features", same(features))
@@ -374,11 +367,11 @@ def collect():
         100 * fpr.r0, 100 * fpr.crc, 100 * pool["fpr"].H3.r0, 100 * pool["fpr"].H3.crc)
     say("Section 5", "recall is 52.6% for NTS and 58.7% for MoTaR, at test rates of 5.0% and 5.1%",
         rates.recall["r0", "DEV05"], rates.recall["crc", "DEV05"], rates.fpr["r0", "DEV05"], rates.fpr["crc", "DEV05"])
-    say("Section 5", "(58.4% against 58.9%)", 100 * risk.recall["crc", "DEV05", "H3"], 100 * risk.recall["r0", "DEV05", "H3"])
+    say("Section 5", "58.85% of positives and MoTaR 58.40%", 100 * risk.recall["r0", "DEV05", "H3"], 100 * risk.recall["crc", "DEV05", "H3"])
     say("Section 5", "flags 49 of 91 TOEFL essays and 1 of 88 US",
         *[essays.loc[("crc", "F1", c), k] for c in ("TOEFL", "Hewlett") for k in ("fp", "n")])
-    say("Section 5", "still flags 14 TOEFL essays, against 9 for NTS and none for CPD",
-        *[essays.fp[m, "DEV05", "TOEFL"] for m in ("crc", "r0", "cpd")])
+    say("Section 5", "still flags 14 TOEFL essays, against 9 for NTS",
+        *[essays.fp[m, "DEV05", "TOEFL"] for m in ("crc", "r0")])
     say("Section 6", "from 0.831 to 0.877", auc.r0, auc.crc)
 
     # Appendix A
@@ -475,7 +468,7 @@ def collect():
     say("Appendix D", "The 2,400 EvoBench texts", same(evo_all.n))
     say("Appendix D", "NTS in AUROC for seven of eight generator", int((evo_auc.crc < evo_auc.r0).sum()), len(evo_auc))
     say("Appendix D", "by only -0.77 pp [-2.06, 0.48]", *evo_interval("f1"))
-    say("Appendix D", "(15.8% against 22.5%)", 100 * evo_cpd.fpr.crc, 100 * evo_cpd.fpr.r0)
+    say("Appendix D", "(15.8% against 22.5%)", 100 * evo_falcon.fpr.crc, 100 * evo_falcon.fpr.r0)
     say("Appendix D", "contributes 150 human and 150 machine texts",
         same(evo_part.n - evo_part.positive), same(evo_part.positive))
     say("Appendix D", "(3,928 for RAID) and cut like the detector inputs. Its 15 features", probe.calibration_n["test", "R2"], same(features))
@@ -488,17 +481,18 @@ def collect():
     say("Appendix D", "families and 2,000 texts", same(language.n.xs("H2", level="calibration")))
     say("Appendix D", "higher AUROC in nine of twelve cells", int((language_auc.crc > language_auc.r0).sum()), len(language_auc))
     say("Appendix D", "falls from 0.408 to 0.281", language.f1["X_ar", "H3", "r0"], language.f1["X_ar", "H3", "crc"])
-    say("Appendix D", "averages 0.730, against 0.641 for NTS and 0.703 for CPD, a gain over CPD of 2.73 pp [1.63, 3.90]",
-        q05.auc.crc, q05.auc.r0, q05.auc.cpd, *interval(small, "cpd", "macro", "auc"))
-    say("Appendix D", "(0.812 against 0.614)", q05_evo.cpd, q05_evo.crc)
+    say("Appendix D", "gains 8.90 pp [8.09, 9.74]", *interval(small, "r0", "macro", "auc"))
+    say("Appendix D", "(0.614 versus 0.570 AUROC)", q05_evo.crc,q05_evo.r0)
+    ef = records("q05_evo", "domain=='ALL'").set_index("method").f1
+    say("Appendix D", "(0.587 versus 0.606)",ef.crc, ef.r0)
     say("Appendix D", "flags 60.7%", 100 * q05.fpr.crc)
     say("Appendix D", "flags 49 and 14 of 90", *[unique_essays.fp["crc", k, "TOEFL-distinct"] for k in ("F1", "DEV05")],
         same(unique_essays.n.xs("TOEFL-distinct", level="cohort")))
     say("Appendix B", "72 development texts from each corpus (median 352 scored positions)",
         same(timing.n_texts) / corpora.index.unique("corpus").size, same(timing.median_length))
     say("Appendix B", "gives 288 timings per score", same(timing.n_runs))
-    say("Appendix B", "541 ms for NTS, 542 ms for MoTaR and 870 ms for CPD", *timing.p95_ms[["r0", "crc", "cpd"]])
-    say("Appendix B", "is 13.4, 13.1 and 13.2 GiB", *timing.peak_mib[["r0", "crc", "cpd"]] / 1024)
+    say("Appendix B", "541 ms for NTS and 542 ms for MoTaR", *timing.p95_ms[["r0", "crc"]])
+    say("Appendix B", "13.4 and 13.1 GiB", *timing.peak_mib[["r0", "crc"]] / 1024)
     return out, added
 
 

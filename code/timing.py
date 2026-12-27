@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
-from detectors import encode, source_nts, cpd_one
+from detectors import encode, source_nts
 from motar import score_logits
 from benchmark import rows
 
@@ -24,8 +24,6 @@ def measure(m, tk, text, method):
         value = score_logits(z, ids[1:])
     elif method == "r0":
         value = source_nts(z, ids[1:])
-    elif method == "cpd":
-        value = cpd_one(m, ids, z)
     else:
         raise ValueError(method)
     if not np.isfinite(value):
@@ -40,7 +38,7 @@ def summarize(df):
             dict(
                 method=key,
                 n_texts=g["case"].nunique(),
-                forward_calls=len(g) * (2 if key == "cpd" else 1),
+                forward_calls=len(g),
                 n_runs=len(g),
                 median_length=g.positions.median(),
                 p95_length=g.positions.quantile(0.95),
@@ -55,7 +53,7 @@ def summarize(df):
 
 
 def collection(nts):
-    # 72 development inputs from each corpus, 144 total, balanced permutations of the three methods.
+    # 72 development inputs from each corpus, 144 total, balanced permutations of the two methods.
     items = []
     gen = np.random.default_rng(101033)
     for k in ["R_dev", "H_dev"]:
@@ -102,7 +100,7 @@ def main():
     torch.cuda.synchronize()
     elapsed = time.perf_counter() - tic
     samples = collection(a.nts)
-    methods = ("r0", "crc", "cpd")
+    methods = ("r0", "crc")
     for key in methods:
         for _, _, text in samples[:6]:
             measure(m, tk, text, key)

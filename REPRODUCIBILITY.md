@@ -19,7 +19,6 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 | Name | Source | Use |
 | --- | --- | --- |
 | `nts` | [NTS repository](https://github.com/Shixuan-Ma/NTS/tree/0ddf18ef50f352c9c996d9fe68c9895da34914ca) | Texts, labels, NTS and baseline functions |
-| `cpd` | [CPD repository](https://github.com/BUPT-tyf/CPD/tree/59003df3492445369aa52dc05fb0a3f7245e3ad8) | Optional check of our CPD implementation |
 | `essays` | [Liang et al. essays](https://github.com/Weixin-Liang/ChatGPT-Detector-Bias/tree/1d05ed8242d4694a0ed7b73a79c52be8864470f9) | Human essays |
 | `falcon` | [Falcon-7B](https://huggingface.co/tiiuae/falcon-7b/tree/ec89142b67d748a1865ea4451372db8313ada0d8) | Main language model |
 | `instruct` | [Falcon-7B-Instruct](https://huggingface.co/tiiuae/falcon-7b-instruct/tree/8782b5c5d8c9290412416618f36a133653e85285) | Second model of the two-model baselines |
@@ -50,7 +49,7 @@ hf_hub_download("liamdugan/raid", "train.csv", repo_type="dataset",
                 revision="865cac74188466cb0c3b7574a10204007b57a459", local_dir=assets / "raid")
 PY
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-python code/check_assets.py --nts "$ASSETS/nts" --cpd "$ASSETS/cpd" --essays "$ASSETS/essays" \
+python code/check_assets.py --nts "$ASSETS/nts" --essays "$ASSETS/essays" \
   --falcon "$ASSETS/falcon" --instruct "$ASSETS/instruct" --q05 "$ASSETS/q05"
 ```
 
@@ -84,13 +83,13 @@ The first command keeps the three design folds and removes 47 development texts 
 ## 5. Secondary analyses
 
 ```bash
-# CPD with Falcon-7B, and all scores with the small model
+# Matched precision controls with Falcon-7B and the smaller evaluator
 python code/extract.py --nts "$ASSETS/nts" --model "$ASSETS/falcon" --allow-verified-falcon-code \
-  --output "$WORK/falcon_cpd" --cpd --split R_dev R_test H_dev H_test E_all
-python code/evaluate.py --nts "$ASSETS/nts" --cache "$WORK/falcon_cpd" --output "$WORK/falcon_cpd_results" \
+  --output "$WORK/falcon_precision" --stable-scale --split R_dev R_test H_dev H_test E_all
+python code/evaluate.py --nts "$ASSETS/nts" --cache "$WORK/falcon_precision" --output "$WORK/falcon_precision_results" \
   --core-only --extra E_all
 python code/extract.py --nts "$ASSETS/nts" --model "$ASSETS/q05" --proxy q05 --output "$WORK/q05_traces" \
-  --cpd --split R_dev R_test H_dev H_test E_all
+  --stable-scale --split R_dev R_test H_dev H_test E_all
 python code/evaluate.py --nts "$ASSETS/nts" --cache "$WORK/q05_traces" --output "$WORK/q05_result" \
   --reference-cache "$WORK/traces" --core-only --extra E_all
 
@@ -104,9 +103,9 @@ python code/diagnostics.py --nts "$ASSETS/nts" --model "$ASSETS/falcon" --cache 
 
 # Human essays
 python code/cohorts.py --nts "$ASSETS/nts" --cohorts "$ASSETS/essays" --model "$ASSETS/falcon" \
-  --allow-verified-falcon-code --cpd --risk "$WORK/falcon_cpd_results/risk.csv" --output "$WORK/negative_falcon.csv"
+  --allow-verified-falcon-code --stable-scale --risk "$WORK/falcon_precision_results/risk.csv" --output "$WORK/negative_falcon.csv"
 python code/cohorts.py --nts "$ASSETS/nts" --cohorts "$ASSETS/essays" --model "$ASSETS/q05" --proxy q05 \
-  --cpd --risk "$WORK/q05_result/risk.csv" --output "$WORK/negative_q05.csv"
+  --stable-scale --risk "$WORK/q05_result/risk.csv" --output "$WORK/negative_q05.csv"
 
 # Latency, with exactly one visible GPU
 python code/timing.py --nts "$ASSETS/nts" --model "$ASSETS/falcon" --allow-verified-falcon-code --output "$WORK/latency"

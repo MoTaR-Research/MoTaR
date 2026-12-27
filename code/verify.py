@@ -110,7 +110,7 @@ def verify_secondary():
     assert sum(history["development_table_rows"].values()) == 2718
     assert plan["tasks"] == list(TASKS)
     primary = get("all").query("policy=='full' and domain=='ALL'")
-    for name, n in [("q05", 5), ("dual", 2), ("falcon", 5), ("flat", 4)]:
+    for name, n in [("q05", 4), ("dual", 2), ("falcon", 4), ("flat", 4)]:
         flat = name == "flat"
         suffix = "_scores" if flat else "_operating"
         if not (D / (name + suffix + ".csv")).is_file():
@@ -175,7 +175,7 @@ def verify_secondary():
             close((ref.sign, ref.cut), (rec.sign, rec.cut))
         if name == "dual":
             continue
-        for suffix, sz in [("_negative", 40), ("_unique", 20)]:
+        for suffix, sz in [("_negative", 32), ("_unique", 16)]:
             tab = get(name + suffix)
             assert len(tab) == sz
             close(tab.fp / tab.n, tab.fpr)
@@ -205,18 +205,18 @@ def verify_secondary():
     else:
         t = get("timing_summary")
         assert (
-            set(t.method) == {"crc", "r0", "cpd"}
+            set(t.method) == {"crc", "r0"}
             and t.n_texts.eq(144).all()
             and t.n_runs.eq(288).all()
         )
-        close(t.forward_calls, 288 * (1 + t.method.eq("cpd").astype(int)))
+        close(t.forward_calls, np.full(len(t),288))
         assert (
             t.peak_mib.le(t.reserved_mib).all()
             and t.median_ms.gt(0).all()
             and t.median_ms.le(t.p95_ms).all()
         )
     print(
-        "PASS frozen configuration, references, transfer, negative cohorts and companion controls"
+        "PASS frozen configuration, references, transfer, negative cohorts and controls"
     )
 
 
