@@ -1,75 +1,84 @@
-"""The constructed text of Figure 2, scored by the released scorer.
+"""Display inputs for a four-position window of the RAID development example.
 
-The probabilities are constructed, not measured. Every bar and segment of the figure is an exact
-value from this file. Run it to print the values, or import `values` and `rows`.
+The three signed/positive columns r, m and H² are scaled independently.
+The tail column is computed on the observed probability intervals.
+The two normalized branch means and the tail mean summarize all 379 positions.
 """
 from pathlib import Path
-import sys
-
+import sys, json
 import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "code"))
-from motar import BETA_HIGH, BETA_LOW, DELTA, Config, rank_residual, score_many  # noqa: E402
+from motar import Config, rank_residual
 
-CONTEXT, WORDS = "The", ["rain", "fell", "all", "night"]       # five input words, four scored continuations
-LOGITS = np.array([
-    [0.0, -0.3, -0.7, -1.1, -1.6, -2.3],
-    [0.0, -1.5, -2.2, -2.8, -3.3, -4.0],
-    [0.0, -0.4, -0.9, -1.3, -1.9, -2.6],
-    [0.0, -0.9, -1.6, -2.3, -2.9, -3.4],
-])
-OBSERVED = np.array([1, 0, 4, 0])
+D = json.loads(Path(__file__).with_name("display.json").read_text())
+CONTEXT, *WORDS = D["words"]
+F = {k: np.asarray(D[k], dtype=float) for k in ("rank_min", "point_mass", "upper_mass")}
+cfg = Config()
+N = D["n"]
+Q = np.asarray(D["masses"])[:, 0]
+OBSERVED = np.where(F["rank_min"] == 1, 0, 2)
 
 
 def rows():
-    """Probabilities, cumulative bounds and the tail residual of every token, one row per position."""
-    p = np.exp(LOGITS)
-    p /= p.sum(1, keepdims=True)
-    high = np.cumsum(p, 1)
-    return p, high - p, high, rank_residual(high - p, p)
-
-
-def features():
-    """The ten stored statistics of each scored position, as code/motar.py computes them from logits."""
-    p, low, _, _ = rows()
-    i = np.arange(len(LOGITS)), OBSERVED
-    mu = (p * LOGITS).sum(1)
-    norm = np.log(np.exp(LOGITS).sum(1))
-    heat = lambda b: np.log(np.exp(b * LOGITS).sum(1))
-    return dict(z=LOGITS[i], mu=mu, var=(p * (LOGITS - mu[:, None]) ** 2).sum(1), entropy=norm - mu,
-                top1=np.exp(-norm), max_tie=np.ones(len(mu)), rank_min=OBSERVED + 1.0, upper_mass=low[i],
-                point_mass=p[i], edelta=DELTA * mu - heat(BETA_LOW) + heat(BETA_HIGH))
-
+    # Mode, intervening mass, observed (when distinct), remaining mass.
+    # The stored log normalizer and reduction of vocabulary masses differ
+    # by ~1e-7 for the first rank. Use the observed atom for exact boundaries.
+    atom=F['point_mass']
+    start=F['upper_mass']
+    top=np.where(OBSERVED==0,atom,Q)
+    between=np.where(OBSERVED==0,0,start-Q)
+    a=np.column_stack([top,between,np.where(OBSERVED==0,0,atom),1-start-atom])
+    assert np.all(a>=0)
+    end=a.cumsum(axis=1);lo=end-a
+    idx=(np.arange(len(WORDS)),OBSERVED)
+    np.testing.assert_allclose(end[:,-1],1,rtol=0,atol=2e-12)
+    np.testing.assert_allclose(lo[idx],start,rtol=0,atol=2e-12)
+    np.testing.assert_allclose(a[idx],atom,rtol=0,atol=2e-12)
+    return a,lo,end,rank_residual(lo,a,cfg.order)
 
 def values():
-    """Per-token bars and document values, by the equations, checked against the released scorer."""
-    f, c = features(), Config()
-    n = len(LOGITS)
-    q, r = f["top1"], f["z"] - f["mu"]
-    h = (OBSERVED == 0) - q
-    t = (np.arange(n) + 0.5) / n
-    b = -f["mu"] / (1 - q) / (1 + f["entropy"])
-    modal = {s: 3 * t**2 * lam * b * h for s, lam in ((1, c.head_plus), (-1, c.head_minus))}
-    offset = 2 * f["edelta"].mean() / DELTA
-    branch, own = {}, {}
-    for s, lam in ((1, c.head_plus), (-1, c.head_minus)):
-        g = 3 * t**2 * lam * b
-        scale = np.sqrt((f["var"] + g**2 * q * (1 - q) + 2 * s * g * q * f["mu"]).mean())
-        own[s] = scale
-        branch[s] = ((s * r - modal[s]).mean() - (offset if s < 0 else 0)) / scale
-    tau = c.temperature
-    soft = tau * np.log((np.exp(branch[1] / tau) + np.exp(branch[-1] / tau)) / 2)
-    tail, weight = rank_residual(f["upper_mass"], f["point_mass"]), f["entropy"] ** 2
-    score = soft + c.tail_scale * (weight * tail).sum() / weight.sum()
-    d = score_many(f, [0, n], details=True)
-    for mine, theirs in ((branch[1], "positive"), (branch[-1], "negative"), (soft, "mixture"), (offset, "offset"), (score, "score")):
-        assert np.isclose(mine, d[theirs][0], rtol=0, atol=1e-8), theirs
-    return dict(r=r, half=modal[1], double=modal[-1], tail=tail, weight=weight, entropy=f["entropy"], offset=offset,
-                forward=branch[1], reflected=branch[-1], scale_forward=own[1], scale_reflected=own[-1], soft=soft, score=score)
+    cols = {k: np.asarray(x, dtype=float) for k, x in D["relative"].items()}
+    tail = rank_residual(F["upper_mass"], F["point_mass"], cfg.order)
+    z = D["reductions"]
+    tau = cfg.temperature
+    soft = tau * (np.logaddexp(z["forward"] / tau, z["reflected"] / tau) - np.log(2))
+    correction = cfg.tail_scale * z["support"]
+    return dict(**cols, **z, half=cfg.head_plus * cols["mode"],
+                double=cfg.head_minus * cols["mode"], tail=tail,
+                soft=soft, correction=correction, score=soft + correction)
 
 
-if __name__ == "__main__":
-    np.set_printoptions(precision=3, suppress=True)
-    print(rows()[0])
-    for key, value in values().items():
-        print(f"{key:9}", np.asarray(value))
+def number(x,digits=3):
+    return f'{x:.{digits}f}'.replace('-','−')
+def labels():
+    v=values()
+    return {
+        'words':[CONTEXT]+WORDS,
+        'model':['Falcon','7B','Frozen'],
+        'stages':[f'1   RAID input ({N+1} tokens)', '2   Normalized branches and tail', '3  Fusion'],
+        'offset':['2ē/a = '+number(v['offset']).replace("0.",".")],
+        'scaleF':['÷ '+number(v['scale_forward']),number(v['forward'])],
+        'scaleR':['÷ '+number(v['scale_reflected']),number(v['reflected'])],
+        'soft':['Soft','maximum',number(v['soft'])],
+        'wmean':['¼ × H²-weighted mean',number(v['correction'])],
+        'score':['MoTaR',number(v['score'])],
+    }
+
+def ranks():
+    probs = np.asarray(D["masses"], dtype=float)
+    assert probs.shape == (len(WORDS), 5) and (probs > 0).all()
+    np.testing.assert_allclose(probs.sum(1), 1, atol=1e-14, rtol=0)
+    edges = np.c_[np.zeros(len(WORDS)), np.cumsum(probs, axis=1)]
+    index = np.searchsorted([1, 2, 5, 20], F["rank_min"])
+    row = np.arange(len(WORDS))
+    assert np.all(edges[row, index] <= F["upper_mass"] + 2e-6)
+    assert np.all(edges[row, index+1] + 2e-6 >= F["upper_mass"] + F["point_mass"])
+    return probs, index
+
+
+P_ROWS = [48,71,94,117]
+def p_labels():
+    return [f"{x:.3f}".replace("0.",".") for x in F["point_mass"]]
+def slots():
+    return [('pageicon','excerpt.png',5.2,15.5,21.2,21.2),('frozenicon','frozen.png',38.5,48,38,47.48)]+[
+        (f"tray{i}","mass_plate.png",85.9,y+15.5+6.1-44.4/6,44.4,44.4/3)for i,y in enumerate(P_ROWS)]

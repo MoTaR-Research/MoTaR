@@ -1,44 +1,50 @@
-"""Two sequences with one likelihood at every temperature. Exact arithmetic, no measured data."""
-from style import *
-
-z = np.array([0., -1., -2.]); p = np.exp(z); p /= p.sum()
-hi = np.cumsum(p); lo = hi - p
-u = np.r_[0, hi[:-1], 1]
-B = np.clip((u[None] - lo[:, None]) / p[:, None], 0, 1) - u
-A_, B_ = [0, 2], [1, 1]
-assert np.isclose(z[A_].mean(), z[B_].mean())
-a, b = B[A_].mean(0), B[B_].mean(0)
-assert np.allclose((a - b)[1:-1], [.5, -.5]) and np.allclose(-np.diff(z), 1)
-
-fig = canvas(COLUMN, 155)
-X = dict(xlim=(-.025, 1.03))
-top = axes(fig, 36, 100, 178, 36)                     # two token strips on the probability axis of the curves
-for y, name in ((1, "A"), (0, "B")):
-    for j, tone in enumerate(("#c9d0d6", "#e3e7ea", "#f3f5f6")):
-        top.barh(y, p[j], left=lo[j], height=.74, color=tone, edgecolor="white", lw=.8)
-mid = (lo + hi) / 2
-mk_a = dict(ls="", marker="o", ms=5.4, color=INK)
-mk_b = dict(ls="", marker="s", ms=5.4, color=MID, mfc="white", mew=1.3)
-top.plot(mid[A_], [1, 1], **mk_a)
-top.plot(mid[1] + np.array([-.045, .045]), [0, 0], **mk_b)
-top.set(ylim=(-.5, 2.35), yticks=[1, 0], xticks=[], **X); top.set_yticklabels(["A", "B"])
-top.tick_params(axis="y", length=0, pad=6)
-for s in top.spines.values():
-    s.set_visible(False)
-for x, s in zip(mid, ("first", "middle", "last")):
-    top.text(x, 1.52, s, ha="center", va="bottom")
-
-ax = axes(fig, 36, 29, 178, 69)
-ax.axhline(0, color=RULE, lw=.7)
-la, = ax.plot(u, a, color=INK, lw=1.6, marker="o", ms=5)
-lb, = ax.plot(u, b, color=MID, lw=1.6, ls=DASH, marker="s", ms=5, mfc="white", mew=1.3)
-for x, y0, y1, color, s, at, side in ((hi[0], b[1], a[1], MODE, "+0.5", (hi[0] - .03, -.42), "right"), (hi[1], a[2], b[2], TAIL, "−0.5", (hi[1], -.6), "center")):
-    ax.annotate("", (x, y1 - .045), (x, y0 + .045), arrowprops=dict(arrowstyle="<|-|>", mutation_scale=7, lw=1.3, color=color, shrinkA=0, shrinkB=0))
-    ax.text(*at, s, color=color, ha=side, va="center")
-for x, low in ((hi[0], b[1]), (hi[1], a[2])):          # boundaries run from the strips to the lower curve
-    ax.plot([x, x], [low, .2], color=RULE, lw=.6, ls=(0, (1.5, 2)), zorder=0)
-ax.set(ylim=(-.78, .2), xticks=[0, .25, .5, .75, 1], yticks=[-.6, -.3, 0], **X)
-ax.set_xticklabels(["0", "0.25", "0.5", "0.75", "1"]); ax.set_yticklabels(["−0.6", "−0.3", "0"])
-ax.set_xlabel("Cumulative probability, likeliest token first"); ax.set_ylabel("Residual")
-legend(fig, top, [la, lb], ["A: first, last", "B: middle twice"], 2, gap=5)
-save(fig, "fig_example")
+"""Equal likelihood and log rank, different cumulative residuals at all three boundaries."""
+from comparisons import *
+from construction import primary as ex, delta
+p, u, rank, res = (ex[s] for s in ['p','edges','rank','res'])
+fig=canvas(COLUMN,193)
+left,width=33.4,180.9
+lim=(-.017,1.019)
+a,b="#233947","#735c92"
+top=axes(fig,left,136,width,39)
+top.set(xlim=lim,ylim=(-.43,2.26),yticks=[1,0],xticks=[])
+top.set_yticklabels(["A","B"]);top.tick_params(length=0,pad=2.4)
+for sp in top.spines.values():sp.set_visible(False)
+for j,label in enumerate(["Mode","2","3","Tail"]):
+    col=[MODE,"#596a74","#596a74",TAIL][j]
+    fc=["#c1e5e5","#e6eaf0","#dbe1e9","#f6cfdb"][j]
+    mid=(u[j]+u[j+1])/2
+    top.text(mid,1.48,label,color=col,ha='center',va='bottom')
+    for k,y in enumerate((1,0)):
+        top.barh(y,p[j],left=u[j],height=.81,color=fc,ec='white',lw=.75)
+        count=np.count_nonzero(rank[k]==j+1)
+        if count:
+            top.plot(mid+(np.arange(count)-(count-1)/2)*.068,[y]*count,ls='',marker=['o','s'][k],
+                     ms=5.55,mfc=[a,'white'][k],mec=[a,b][k],mew=1.18)
+ax=axes(fig,left,40,width,87)
+frame(ax,edge='#556371')
+ax.axhline(0,lw=.55,color='#81909b')
+aa,bb=[np.r_[0,r,0]for r in res]
+xx=np.sort(np.r_[np.linspace(0,1,601),u])
+s,t=np.interp(xx,u,aa),np.interp(xx,u,bb)
+for sel,color in [(s>t,'#d4eded'),(t>s,'#f8dfeb')]:
+    ax.fill_between(xx,s,t,where=sel,color=color,interpolate=True,lw=0,zorder=1)
+lines=[]
+for k,(row,c,m,ls)in enumerate([(aa,a,'o','-'),(bb,b,'s',TRACE_DASH)]):
+    line,=ax.plot(u,row,marker=m,markevery=[1,2,3],ms=4.8,ls=ls,lw=1.28,
+               color=c,mfc=c if k==0 else "white",mec='white' if k==0 else c,mew=.75 if k==0 else .95,zorder=4)
+    lines.append(line)
+for j,(x,v) in enumerate(zip(u[1:-1],delta)):
+    k=j+1; c=MODE if v>0 else TAIL
+    ax.annotate('',(x,aa[k]),(x,bb[k]),arrowprops=dict(arrowstyle='-|>',lw=1.15,color=c,shrinkA=3,shrinkB=3,mutation_scale=8))
+    ax.annotate(signs(v,1),(x,aa[k] if j==2 else (bb[k] if j==1 else (aa[k]+bb[k])/2)),
+        xytext=[(-6,0),(-1,4.1),(0,-4.2)][j],textcoords='offset points',ha=['right','center','center'][j],va=['center','bottom','top'][j],color=c)
+ax.set(xlim=lim,ylim=(-.56,.46),yticks=[-.4,-.2,0,.2,.4],xticks=u)
+ax.set_xticklabels([simplify(v) for v in u])
+ax.set_yticklabels(['−.4','−.2','0','.2','.4'])
+ax.set_ylabel("Mean residual",labelpad=1.8)
+ax.set_xlabel("Cumulative probability",labelpad=1.6)
+key(fig,lines,[f"{z}  ({x}, {y})" for z,(x,y) in zip('AB',rank)],0,fig.W,180,spacing=1.8,length=1.78)
+def num(v):return f'{v:.3f}'.replace('-','−')
+put(fig,fig.W/2,6.9,'NTS  '+num(ex['nts'][0])+' each       MoTaR  '+num(ex['score'][0])+' vs '+num(ex['score'][1]),color=INK)
+save(fig,"fig_example")

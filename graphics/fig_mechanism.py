@@ -1,63 +1,133 @@
-"""Class means vs. text position, and paired effects of each term on ranking."""
-from results_style import *
+"""Accumulate the observed modal correction at the original positions of full texts.
 
-d = table("deciles").query("domain=='ALL'")
-hart = d[(d.split == "H_test") & (d.task == "version")]
-evo = d[d.split == "E_all"]
-fig = canvas(TEXT, 137)
-base, height = 40, 79
-pos = np.arange(1, 11)
-panels = [(hart, "G", "H", "(a) HART"), (hart, "G-edit", "H-edit", "(b) HART edited"),
-          (evo, "1", "0", "(c) EvoBench")]
-# Average of 3t² within each tenth. The small staircase sits below all traces.
-wt = np.diff(np.arange(11, dtype=float) ** 3) / 100
-assert np.isclose(wt.mean(), 1.)
-for j, (part, machine, human, lab) in enumerate(panels):
-    ax = axes(fig, 29 + 94 * j, base, 86, height)
-    frame(ax, box=True, lw=.5, edge="#6e7175")
-    def means(k):
-        rows = part[part.label.astype(str) == k].sort_values("decile")
-        np.testing.assert_array_equal(rows.decile, pos)
-        return 100 * rows["head"].to_numpy()
-    a, b = means(machine), means(human)
-    assert min(a.min(), b.min()) > -6 and max(a.max(), b.max()) < 7
-    ax.axhline(0, lw=.5, color="#84878a", zorder=0)
-    delta = ax.fill_between(pos, a, b, color="#d0d0d0", linewidth=0, zorder=1)
-    line_m, = ax.plot(pos, a, color="#de4437", lw=1.15, zorder=3)
-    line_h, = ax.plot(pos, b, color="#3779b4", ls=TRACE_DASH, lw=1.2, zorder=4)
-    ax.stairs(-8.04 + 1.8 * wt / wt.max(), np.arange(.5, 11),
-              baseline=-8.04, color="#cab7d9", lw=0, fill=True)
-    ax.set(xlim=(.5, 10.5), ylim=(-8.05, 7.55), xticks=[1, 4, 7, 10], yticks=[-6, -3, 0, 3, 6])
-    if j == 0:
-        ax.set_ylabel("Mean bh (× 100)", labelpad=1.5)
-    else:
+Machine-minus-human contrasts are averaged over documents, not over all tokens
+pooled together. Separate bars measure full minus ablated AUROC with paired intervals.
+"""
+
+from comparisons import *
+
+fig = canvas(TEXT, 138)
+d = table("location_terms")
+ref = table("contrasts").query("domain=='ALL'")
+parts = [
+    ("R_test", "G", "H", "RAID"),
+    ("H_test", "G", "H", "HART"),
+    ("H_test", "G-edit", "H-edit", "Edited"),
+    ("E_all", "G", "H", "EvoBench"),
+]
+x = np.arange(11)
+for j, (split, m, h, title) in enumerate(parts):
+    ax = axes(fig, 29 + 70.5 * j, 39, 64, 79)
+    frame(ax, box=True)
+    vals = []
+    for k in (m, h):
+        rows = d[(d.split == split) & (d.category == k)].sort_values("decile")
+        assert len(rows) == 10 and rows.n.nunique() == 1
+        lab = k if split == "H_test" else ("1" if k == "G" else "0")
+        old = ref[(ref.split == split) & (ref.label.astype(str) == lab)].iloc[0]
+        np.testing.assert_allclose(
+            [rows.bh.sum(), rows.penalty.sum()], [old["head"], old.penalty], atol=1.0e-8, rtol=0
+        )
+        vals.append(rows[["bh", "penalty"]].to_numpy().cumsum(0))
+    flat, late = np.vstack([np.zeros(2), 100 * (vals[0] - vals[1])]).T
+    ax.axhline(0, color="#8f999e", lw=0.57)
+    band = ax.fill_between(x, flat, late, color="#dadde0", lw=0)
+    (l1,) = ax.plot(
+        x,
+        flat,
+        lw=1.06,
+        color="#73818f",
+        ls=TRACE_DASH,
+        marker="s",
+        markevery=[5, 10],
+        mfc="white",
+        ms=3.7,
+        mew=0.83,
+    )
+    (l2,) = ax.plot(
+        x,
+        late,
+        lw=1.32,
+        color="#282d37",
+        marker="o",
+        markevery=[5, 10],
+        mfc="white",
+        ms=3.7,
+        mew=1.0,
+    )
+    ax.set(xlim=(-0.12, 10.62), ylim=(-5.4, 6.6), xticks=[0, 5, 10], yticks=[-4, -2, 0, 2, 4, 6])
+    if j:
         ax.tick_params(labelleft=False)
-    ax.set_xlabel("Text decile", labelpad=1.7)
-    letter(fig, ax, lab, y=1.4)
-key(fig, [line_m, line_h, delta, Patch(fc="#cab7d9")],
-    ["Machine", "Human", "Gap", "3t²"], 8, 310, 124, spacing=1.1)
-
+    else:
+        ax.set_ylabel("Cumulative gap (× 100)", labelpad=1.4)
+    if j == 2:
+        xy = (2.7, -3.8)
+    elif j == 3:
+        xy = (2.75, 4.96)
+    else:
+        xy = (6.2, -1.8)
+    ax.annotate(
+        signs(late[-1], 2),
+        (10, late[-1]),
+        xytext=xy,
+        ha="center",
+        va="center",
+        color="#272e38",
+        arrowprops=dict(arrowstyle="-", color="#687681", lw=0.56, shrinkA=1, shrinkB=2.9),
+    )
+    ax.set_xlabel("Decile", labelpad=1.5)
+    letter(fig, ax, "(" + "abcd"[j] + ") " + title, 1.3)
+key(
+    fig,
+    [l2, l1, band],
+    ["Position weight", "Equal weight", "M − H gap change"],
+    5,
+    303,
+    125,
+    length=1.54,
+    spacing=1.1,
+)
 a = table("ablation_paired").query("statistic=='auc'").set_index(["reference", "task"])
 px = table("paired_extensions").set_index("contrast")
 trial = table("evo_mechanism").query("domain=='ALL'").set_index("method").auc
-ax = axes(fig, 334, base, 118, height)
+ax = axes(fig, 331, 39, 121, 79)
 frame(ax)
-ax.axhline(0, color="#434649", lw=.6)
+ax.axhline(0, color="#434649", lw=0.6)
 for k, ref in enumerate(("no_mode", "no_tail")):
-    effects = [a.loc[(ref, t), ["delta_pp", "low", "high"]].to_numpy(float)
-               for t in ("R2", "H3", "H2", "H1")]
+    effects = [
+        a.loc[(ref, t), ["delta_pp", "low", "high"]].to_numpy(float)
+        for t in ("R2", "H3", "H2", "H1")
+    ]
     e = px.loc["Evo_AUROC_crc_minus_" + ref]
     assert abs(e.delta_pp - 100 * (trial.crc - trial[ref])) < 1e-9
     effects.append(e[["delta_pp", "lower_pp", "upper_pp"]].to_numpy(float))
     point, lo, hi = np.array(effects).T
     assert lo.min() > -2.55 and hi.max() < 4.25 and (lo <= point).all() and (hi >= point).all()
-    centers = np.arange(5) + (k - .5) * .397
-    ax.bar(centers, point, width=.368, color=(CORAL, SKY)[k], lw=0)
-    ax.errorbar(centers, point, yerr=[point - lo, hi - point], fmt="none",
-                capsize=1.7, capthick=.8, elinewidth=.83, ecolor="#32343b", zorder=5)
-ax.set(xlim=(-.54, 4.52), ylim=(-2.55, 4.25), xticks=np.arange(5), yticks=[-2, 0, 2, 4])
+    centers = np.arange(5) + (k - 0.5) * 0.397
+    ax.bar(centers, point, width=0.368, color=(MODE, TAIL)[k], lw=0)
+    ax.errorbar(
+        centers,
+        point,
+        yerr=[point - lo, hi - point],
+        fmt="none",
+        capsize=1.7,
+        capthick=0.8,
+        elinewidth=0.83,
+        ecolor="#32343b",
+        zorder=5,
+    )
+ax.set(xlim=(-0.54, 4.52), ylim=(-2.55, 4.25), xticks=np.arange(5), yticks=[-2, 0, 2, 4])
 ax.set_xticklabels(["RAID", "L3", "L2", "L1", "Evo"])
 ax.set_xlabel("Full − removed (pp)", labelpad=1.7)
-letter(fig, ax, "(d) AUROC", y=1.4)
-key(fig, [Patch(fc=c) for c in (CORAL, SKY)], ["Modal", "Tail"], 329, 453, 124, length=1.25, spacing=1.05)
+letter(fig, ax, "(e) AUROC", y=1.4)
+key(
+    fig,
+    [Patch(fc=c) for c in (MODE, TAIL)],
+    ["Modal", "Tail"],
+    326,
+    453,
+    125,
+    length=1.25,
+    spacing=1.05,
+)
 save(fig, "fig_mechanism")

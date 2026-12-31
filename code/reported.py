@@ -2,7 +2,7 @@
 
 Usage: python code/reported.py [-v]
 
-Each entry holds a place, a statement copied from the paper, and the values it must show. Every
+Each entry identifies the comparison, a short description and the values to verify. Every
 value, sample sizes included, is read from results/ or protocols/ when the script runs. A statement
 passes if it prints exactly as many numbers as there are values, and each number lies within half a
 unit of its last printed digit. Blank, infinite and non-numeric records are refused.
@@ -289,8 +289,8 @@ def collect():
 
     # Results
     drafts = records("hart_histogram").groupby(["method", "label"])["count"].sum()
-    say("Figure 5", "of the four HART drafts (2,000 texts each) under", drafts.index.unique("label").size, same(drafts))
-    say("Figure 5", "L3 and L1 each include 4,000 of the 8,000 texts", same([label_n.H3, label_n.H1]), label_n.H2)
+    say("HART composition", "four HART drafts (2,000 texts each)", drafts.index.unique("label").size, same(drafts))
+    say("HART composition", "L3 and L1 each include 4,000 of the 8,000 texts", same([label_n.H3, label_n.H1]), label_n.H2)
     say("Section 5", "four HART drafts (2,000 texts each) and for EvoBench (1,200 machine and 1,200 human texts)",
         len(modal["version"]), same(trace_n("H_test", k) for k in modal["version"].index),
         trace_n("E_all", "1"), trace_n("E_all", "0"))

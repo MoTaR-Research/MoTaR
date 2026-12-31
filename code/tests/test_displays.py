@@ -92,7 +92,7 @@ class LanguageTests(unittest.TestCase):
 
 
 class DrawingTests(unittest.TestCase):
-    """Figure 2 shows exact values of the constructed example, and both editable files are the same drawing."""
+    """Check the printed RAID window, all data marks and both editable variants."""
 
     @classmethod
     def setUpClass(cls):
@@ -108,50 +108,78 @@ class DrawingTests(unittest.TestCase):
         return *xy.min(0), *xy.max(0)
 
     def test_example_matches_the_scorer(self):
-        v = self.example.values()                                   # compares both branches, the offset and the score
+        ex = self.example
+        v = ex.values()
         np.testing.assert_allclose(v["double"], 4 * v["half"], atol=1e-12)
+        p, low, high, phi = ex.rows()
+        ids = np.arange(len(ex.WORDS)), ex.OBSERVED
+        np.testing.assert_allclose(p[ids], ex.F["point_mass"], atol=1e-12)
+        np.testing.assert_allclose(low[ids], ex.F["upper_mass"], atol=1e-12)
+        np.testing.assert_allclose(phi[ids], v["tail"], atol=1e-12)
+        # A second evaluation of the two-branch smooth maximum.
+        tau = ex.cfg.temperature
+        mixture = tau * np.log(np.exp(np.array([v["forward"], v["reflected"]]) / tau).mean())
+        self.assertAlmostEqual(v["score"], mixture + ex.cfg.tail_scale * v["support"])
 
-    def test_ribbons(self):
-        p, low, high, _ = self.example.rows()
-        cells = [e for e in self.paths.values() if e.get("data-cell")]
-        self.assertEqual(len(cells), p.size)
-        left = min(self.box(e)[0] for e in cells)
-        width = max(self.box(e)[2] for e in cells) - left
+    def test_rank_groups(self):
+        ex = self.example
+        p, idx = ex.ranks()
+        cells = [e for e in self.paths.values() if e.get("data-mass")]
+        self.assertEqual(p.shape, (4, 5))
+        seen = set()
         for e in cells:
-            i, j = map(int, e.get("data-cell").split(","))
-            x0, _, x1, _ = self.box(e)
-            np.testing.assert_allclose([(x0 - left) / width, (x1 - left) / width], [low[i, j], high[i, j]], atol=2e-5)
+            i, j = map(int, e.get("data-mass").split(","))
+            seen.add((i, j))
+            x0, y0, x1, y1 = self.box(e)
+            base = ex.P_ROWS[i] + 22.2
+            x = 87.62 + 8.08 * j
+            np.testing.assert_allclose([x0, y0, x1, y1],
+                [x, base - 13.55 * np.sqrt(p[i, j]), x + 5.65, base], rtol=0, atol=5.5e-5)
+        self.assertEqual(len(cells), p.size)
+        self.assertEqual(seen, set(np.ndindex(p.shape)))
+        np.testing.assert_array_equal(idx, np.searchsorted([1, 2, 5, 20], ex.F["rank_min"]))
 
     def test_per_word_values(self):
-        """Each column has one scale and one zero line, and its rows follow the words and their ribbons."""
-        v, bars = self.example.values(), {}
-        for e in self.paths.values():
-            if e.get("data-value"):
-                key, row = e.get("data-value").split(",")
-                bars.setdefault(key, {})[int(row)] = self.box(e)
-        self.assertEqual(set(bars), {"r", "tail", "weight"})
-        ribbon = {int(e.get("data-cell").split(",")[0]): self.box(e)[1] for e in self.paths.values() if e.get("data-cell")}
-        for key, rows in bars.items():
-            zero = np.median([x for x0, _, x1, _ in rows.values() for x in (x0, x1)])
-            length = np.array([(x1 - x0) * (1 if x1 > zero + 1e-6 else -1) for x0, _, x1, _ in (rows[i] for i in range(4))])
-            np.testing.assert_allclose(length / v[key], length[0] / v[key][0], rtol=2e-3)
-            self.assertTrue(all(abs(rows[i][1] - ribbon[i]) < 1e-3 for i in range(4)))
+        v = self.example.values()
+        guides = {"r": (157.9, 4.62), "mode": (171.6, 4.62),
+                  "tail": (185.6, 4.62), "weight": (194.85, 9.45)}
+        marks = [e for e in self.paths.values() if e.get("data-value")]
+        seen = set()
+        for e in marks:
+            key, row = e.get("data-value").split(",")
+            row = int(row)
+            seen.add((key, row))
+            zero, span = guides[key]
+            left, _, right, _ = self.box(e)
+            end = zero + span * v[key][row] / abs(v[key]).max()
+            np.testing.assert_allclose([left, right], sorted([zero, end]), rtol=0, atol=5.5e-5)
+        self.assertEqual(len(marks), 16)
+        self.assertEqual(seen, {(name, i) for name in guides for i in range(4)})
 
     def test_printed_values(self):
-        v, text = self.example.values(), [e.text for e in self.svg.findall(".//{*}text")]
-        for key in ("scale_forward", "scale_reflected"):                # divisors, shown as operations
-            self.assertIn("\u00f7 %.3f" % v[key], text)
-        self.assertIn(("= %.3f" % v["score"]).replace("-", "\u2212"), text)
-        self.assertEqual(sum(t.startswith("=") for t in text), 1)       # the score is the only result
-        self.assertEqual([t for t in text if t in (self.example.CONTEXT, *self.example.WORDS)], [self.example.CONTEXT, *self.example.WORDS])
+        ex = self.example
+        labels = ex.labels()
+        labels["model"] = ["One pass"] + labels["model"]
+        labels["masses"] = ex.p_labels()
+        for k, value in labels.items():
+            nodes = self.svg.findall(f".//{{*}}g[@id='text-{k}']/{{*}}text")
+            self.assertEqual([e.text for e in nodes], value)
+        self.assertIn(f"{len(ex.WORDS)} of {ex.N} positions",
+                      [e.text for e in self.svg.findall(".//{*}text")])
 
     def test_drawio_is_the_same_drawing(self):
-        root = ET.parse(DRAWING / "fig_pipeline.drawio").getroot()
-        cells = {c.get("id"): c for c in root.iter("mxCell")}
         labels = {e.get("id"): e.text for e in self.svg.findall(".//{*}text")}
-        self.assertEqual({k: c.get("value") for k, c in cells.items() if c.get("style", "").startswith("text;")}, labels)
-        self.assertTrue(set(self.paths) <= set(cells))
-        self.assertFalse(any("image" in c.get("style", "") for c in cells.values()))
+        for name, count in (("fig_pipeline.drawio", 6), ("fig_pipeline_vector.drawio", 0)):
+            root = ET.parse(DRAWING / name).getroot()
+            cells = {c.get("id"): c for c in root.iter("mxCell")}
+            self.assertEqual({k: c.get("value") for k, c in cells.items()
+                              if c.get("style", "").startswith("text;")}, labels)
+            self.assertEqual(sum("image=" in c.get("style", "") for c in cells.values()), count)
+            links = [c for c in cells.values() if c.get("source") or c.get("target")]
+            self.assertEqual(len(links), 25)
+            for edge in links:
+                self.assertIn(edge.get("source"), cells)
+                self.assertIn(edge.get("target"), cells)
 
 
 if __name__ == "__main__":

@@ -1,58 +1,48 @@
-"""HART news. Each hexagon is five AUROCs and their equal-language mean."""
-from results_style import *
-
-english = table("all").query("policy=='full' and domain=='news'").set_index(["method","task"])
-foreign = table("languages").set_index(["method","calibration","split"])
-reported = pd.read_csv(HERE.parent/"protocols"/"published_languages.csv").set_index(["detector","level","language"])
-lang = ["en","fr","es","zh","ar"]
-legend_order = ["crc","r0","fast","binoculars","irm"]
-curves = {
-    "crc": ("MoTaR", "#1f77b4", "-", "o", 3.45),
-    "r0": ("NTS", "#7f52a5", (0,(4,1.5)), "v", 5.7),
-    "fast": ("Fast-DetectGPT", "#ff7f0e", (0,(3,1.5)), "s", 4.4),
-    "binoculars": ("Binoculars", "#2ca02c", (0,(4,1.6,1,1.6)), "^", 4.55),
-    "irm": ("IRM", "#d62728", (0,(.85,1.4)), "D", 3.5)
-}
-def values(m, t):
-    if m in ("crc","r0"):
-        data = [english.loc[(m,t)].auc] + [foreign.loc[(m,t,"X_"+s)].auc for s in lang[1:]]
-    else:
-        data = [reported.loc[(curves[m][0],int(t[-1]),s)].auroc for s in lang]
-    if len(data)!=5 or not np.all((np.asarray(data)>0)&(np.asarray(data)<1)):
-        raise ValueError(m)
-    # The pooled five-language score cannot be recovered from per-language ranks.
-    # This explicitly labeled mean gives the same weight to each language.
-    return np.r_[np.mean(data),data]
-
-fig=canvas(TEXT, 145)
-radius=41.8
-theta=np.arange(6) * np.pi / 3
-u,v=np.sin(theta),np.cos(theta)
-hs = {}
-for i,t in enumerate(("H3","H2","H1")):
-    cx,cy=fig.W*(i+.5)/3, 74.3
-    ax=axes(fig,cx-radius,cy-radius,2*radius,2*radius)
-    ax.set(xlim=(-1,1), ylim=(-1,1), xticks=[],yticks=[])
-    ax.set_axis_off()
-    for k in range(1,6):
-        x,y=k*np.r_[u,u[0]]/5,k*np.r_[v,v[0]]/5
-        ax.plot(x,y,ls=(0,(1.35,1.15)),lw=.48,color="#888f94",clip_on=False,zorder=0)
-    for name in ("irm","r0","fast","binoculars","crc"):
-        lab,col,dash,mk,sz=curves[name]
-        f=values(name,t); x,y=u*f,v*f
-        line,=ax.plot(np.r_[x,x[0]],np.r_[y,y[0]],ls=dash,marker=mk,
-                      color=col,mfc="white" if name in ("r0","fast") else col,
-                      mew=.8 if name!="crc" else .35,mec=col if name!="crc" else "white",
-                      ms=sz,lw=1.15 if name=="crc" else .94,markevery=list(range(6)))
-        hs[name]=line
-    for n,s in enumerate(("Mean","English","French","Spanish","Chinese","Arabic")):
-        side=0 if n in (0,3) else (1 if n<3 else -1)
-        gap=2.5 if side else 7.0
-        put(fig,cx+u[n]*radius+side*gap, cy+v[n]*radius+(0 if side else np.sign(v[n])*gap),
-            s,ha={0:"center",1:"left",-1:"right"}[side])
-    put(fig,cx,cy,"0")
-    put(fig,cx,6.7,f"({'abc'[i]}) Level {t[-1]}",
-        bbox=dict(boxstyle="round,pad=.12",facecolor=[L3,L2,L1][i],edgecolor="none"))
-key(fig,[hs[k]for k in legend_order],[curves[k][0] for k in legend_order],
-    0,fig.W,132,spacing=1.4,length=2)
-save(fig,"fig_language")
+"""HART news. Threshold effects and AUROC differences for the same five measured scores."""
+from comparisons import *
+raw=table('transfer_scores')
+methods=['crc','r0','eq7','fastsame','temp07']
+assert set(raw.method)==set(methods)
+assert raw.set_index(['task','language','method']).index.is_unique
+assert (raw.n==2*raw.positive).all()
+assert (raw[['tp','fp']].max(axis=1)<=raw.positive).all()
+v=raw.set_index(['task','language','method'])
+langs=['en','fr','es','zh','ar'];tag=['English','French','Spanish','Chinese','Arabic']
+fig=canvas(TEXT,184)
+bottom=39.5;h=126.5
+for j,task in enumerate(TASKS[1:]):
+    left=39.8+139.4*j;w=101
+    ax=axes(fig,left,bottom,w,h)
+    frame(ax,edge='#647480')
+    ax.set(xlim=(-3,103),ylim=(4.5,-.5),yticks=range(5),xticks=[0,25,50,75,100])
+    ax.set_yticklabels(tag if not j else ['']*5)
+    ax.spines['left'].set_visible(False);ax.tick_params(axis='y',length=0,pad=3.65)
+    ax.set_xlabel('Flagged (%)',labelpad=1.48)
+    ax.axvline(50,ls=(0,(2,2)),color='#8a95a0',lw=.57,zorder=1)
+    mat=raw[raw.task==task].pivot(index='language',columns='method',values='auc').loc[langs,methods]
+    best,gap=best_gap(mat)
+    for i,l in enumerate(langs):
+        if not i%2:ax.axhspan(i-.5,i+.5,fc='#edf2f7',lw=0,zorder=0)
+        for k,m in enumerate(methods):
+            a=v.loc[task,l,m]
+            f=100*a.fp/(a.n-a.positive);t=100*a.tp/a.positive
+            y=i+(k-2)*.177
+            c=COL[m]
+            if f==t==100:
+                ax.plot(t,y,marker='x',mew=1.0,color=c,ms=3.6,ls='none')
+            else:
+                # Displace only in the row direction for near-coincident rates.
+                sep=.057 if abs(f-t)<4.4 else 0.
+                ax.plot([f,t],[y+sep,y-sep],color=c,lw=.98,solid_capstyle='round')
+                ax.plot(f,y+sep,marker='o',mfc='white',mec=c,mew=.79,ms=2.45 if sep else 3.17)
+                ax.plot(t,y-sep,marker='o',mfc=c,mec=c,mew=.33,ms=2.62 if sep else 3.62)
+        val=gap.loc[l]; x=left+w+15.8; yc=bottom+h-(i+.5)*h/5
+        fig.patches.append(Rectangle(((x-12.6)/fig.W,(yc-10.7)/fig.H),25.2/fig.W,21.4/fig.H,
+            transform=fig.transFigure,fc=tile_level(BLUE if val>=0 else ALERT,.065+.047*abs(val)),ec='none'))
+        put(fig,x,yc,signs(val))
+    put(fig,left+w+15.8,bottom-9.05,'Δ',color=MID)
+    put(fig,left+63,6.35,f"({'abc'[j]}) HART L{task[-1]}")
+key(fig,[Patch(fc=COL[k])for k in methods],['MoTaR','NTS','Joint','Fast (1)','TempTest'],0,280,171.0,length=1.0,spacing=.68)
+key(fig,[Line2D([],[],ls='',color=INK,mec=INK,marker=mk,mfc=fc,ms=4.04)for mk,fc in [('o',INK),('o','white'),('x',INK)]],
+    ['Recall','FPR','All positive'],280,453,171.0,length=.65,spacing=.86)
+save(fig,'fig_language')

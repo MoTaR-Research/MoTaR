@@ -6,19 +6,21 @@ MoTaR fits no weights. Its constants were chosen on labeled development data, an
 
 ## Rebuilding this version
 
-The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. No text, individual score, model weight or private path is required to regenerate the displays. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
+The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. Figure 2 follows one RAID development recipe. Its five displayed words, four plotted positions and document reductions are bundled with the drawing. All other empirical figures use aggregate files. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
 
 ### Reproduce the displays
 
-Run these commands from the extracted root after the integrity checks, in a working copy. The scripts read `results/` and `protocols/` and write `build/`. Use Times New Roman and the plotting dependencies in `graphics/`.
+Run these commands from the extracted root after the integrity checks, in a working copy. The scripts read the included plot inputs and write ten figures and 32 tables under `build/`. See the [figure guide](graphics/README.md) for the inputs and editable drawings. Use Times New Roman and the plotting dependencies in `graphics/`.
 
 ~~~bash
+python -m pip install -r graphics/requirements.txt
+python graphics/verify.py
 python graphics/build_all.py
 ~~~
 
 ## Quick check
 
-No model, GPU or text is needed.
+The checks run on CPU using the included files.
 
 ```bash
 python -m pip install -r requirements-light.txt
@@ -28,7 +30,7 @@ python code/verify.py --files               # manifest and consistency of the ag
 python code/reported.py                     # selected statements of the paper against the aggregates
 ```
 
-The statement checker compares 460 values in 195 selected statements with the aggregate results and published reference tables. It rejects blank or nonfinite records. The figure and table generators provide a separate check of the displayed results.
+The statement checker compares 460 values in 195 numerical checks with the aggregate results and published reference tables. It rejects blank or nonfinite records. The figure and table generators provide a separate check of the displayed results.
 
 ## Score one text
 
@@ -47,7 +49,7 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 | `code/motar.py` | The score, from logits or from stored per-position statistics |
 | `code/detectors.py`, `dual.py`, `original_controls.py`, `likelihood.py` | NTS and the other published baselines |
 | `code/extract.py`, `evaluate.py`, `suite.py`, `paired.py` | Extraction, calibration, evaluation, ablations and bootstrap |
-| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `histograms.py`, `profiles.py`, `timing.py` | Secondary analyses |
+| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `histograms.py`, `profiles.py`, `aggregates.py`, `timing.py` | Secondary analyses |
 | `code/verify.py`, `reported.py`, `replay_check.py` | Checks of the aggregates, of selected statements in the paper and of a fresh replay |
 | `code/tests/` | Tests of the score, its identities and guards, ties, calibration, grouping, the baselines, the added intervals, the statement check, the score histograms and the drawing of Figure 2. None needs a model |
 | `graphics/` | Sources of the ten figures and 32 tables. `graphics/pipeline/` holds Figure 2 as an editable draw.io file and as SVG |
@@ -58,4 +60,4 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 
 ## Not included
 
-The package holds no texts, no document scores, no model weights and no third-party code. Obtain those from their sources at the revisions in `protocols/assets.json` and follow their terms.
+The release excludes complete documents, score arrays, trace caches, weights and third-party source code. Obtain those from their sources at the revisions in `protocols/assets.json` and follow their terms.
