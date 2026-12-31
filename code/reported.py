@@ -289,8 +289,8 @@ def collect():
 
     # Results
     drafts = records("hart_histogram").groupby(["method", "label"])["count"].sum()
-    say("Section 5", "of the four HART drafts (2,000 texts each) under", drafts.index.unique("label").size, same(drafts))
-    say("Section 5", "L3 and L1 each include 4,000 of the 8,000 texts", same([label_n.H3, label_n.H1]), label_n.H2)
+    say("Figure 5", "of the four HART drafts (2,000 texts each) under", drafts.index.unique("label").size, same(drafts))
+    say("Figure 5", "L3 and L1 each include 4,000 of the 8,000 texts", same([label_n.H3, label_n.H1]), label_n.H2)
     say("Section 5", "four HART drafts (2,000 texts each) and for EvoBench (1,200 machine and 1,200 human texts)",
         len(modal["version"]), same(trace_n("H_test", k) for k in modal["version"].index),
         trace_n("E_all", "1"), trace_n("E_all", "0"))
@@ -326,18 +326,18 @@ def collect():
         abl.delta_pp["no_tail", "R2", "auc"], abl.delta_pp["no_tail", "H3", "auc"])
     without = [abl.delta_pp["no_mode", t, "auc"] for t in TASKS]
     say("Section 5", "between 0.62 and 3.31 pp on the four tasks", min(without), max(without), len(without))
-    say("Section 5", "by itself reaches 0.813, and adding it to NTS reaches 0.848, which is 2.84 pp [2.46, 3.23]",
+    say("Appendix C", "by itself reaches 0.813, and adding it to NTS reaches 0.848, which is 2.84 pp [2.46, 3.23]",
         auc.support_only, auc.nts_support, *interval(abl, "nts_support", "macro", "auc"))
-    say("Section 5", "mean AUROC to 0.791", auc.weight_nts)
-    say("Section 5", "is 11.7 pp on RAID, 14.7 on L3, 8.8 on L2 and 7.6 on L1", *[branch["negative", t] for t in TASKS])
-    say("Section 5", "it is 2.6, 3.5, 5.3 and 1.6 pp", *[branch["nonnegative", t] for t in TASKS])
+    say("Appendix C", "mean AUROC to 0.791", auc.weight_nts)
+    say("Appendix C", "is 11.7 pp on RAID, 14.7 on L3, 8.8 on L2 and 7.6 on L1", *[branch["negative", t] for t in TASKS])
+    say("Appendix C", "it is 2.6, 3.5, 5.3 and 1.6 pp", *[branch["nonnegative", t] for t in TASKS])
     say("Section 5", "is 0.015 for unedited and -0.036 for edited machine drafts, and -0.004 and 0.007",
         *modal["version"][["G", "G-edit", "H", "H-edit"]])
     say("Section 5", "in 68.45% of families, against 60.40% for NTS, a gain of 8.05 pp [6.20, 10.05]",
         100 * pairs.concordance[edited], 100 * pairs_nts.concordance[edited], *gain_pairs(edited))
     say("Section 5", "orders only 46.8% of essay families", 100 * domain_pairs.concordance["essay", "crc"])
     say("Section 5", "is -1.35 pp [-3.30, 0.60]", *gain_pairs(("H-edit", "H")))
-    say("Section 5", "Its eight files pair human texts with unedited output of four generators",
+    say("Appendix D", "Its eight files pair human texts with unedited output of four generators",
         len(evo_auc), len(evo_auc.index.unique("model")))
     say("Section 5", "weighted mean of 0.053 against -0.005", modal["Evo"]["1"], modal["Evo"]["0"])
     say("Section 5", "reaches 0.927 AUROC, below NTS at 0.943 (-1.59 pp [-2.27, -0.96]) "
@@ -345,18 +345,18 @@ def collect():
         evo.crc, evo.r0, *evo_interval("auc"), evo_dual.auc.binoculars)
     say("Section 5", "changes the AUROC by -1.73 pp [-2.32, -1.26]", *ext("Evo_AUROC_crc_minus_no_mode"))
     say("Section 5", "including the tail term by 1.55 pp [1.01, 2.10]", *ext("Evo_AUROC_crc_minus_no_tail"))
-    say("Section 5", "logistic regression on 15 formatting features", same(features))
+    say("Table 26", "logistic regression on 15 formatting features", same(features))
     say("Section 5", "reaches 0.959 AUROC on L1", probe.auc["test", "H1"])
     say("Section 5", "orders 3.4 to 5.0 pp more", order_gain[["R2", "H3", "H2"]].min(), order_gain[["R2", "H3", "H2"]].max())
     say("Section 5", "only 2.6% of pairs match, and NTS orders 0.9 pp more",
         100 * matched.retention["H1", "crc"], -order_gain["H1"])
     say("Section 5", "mean AUROC gain is 4.64 pp [4.13, 5.15]", *interval(flat, "r0", "macro", "auc"))
-    say("Section 5", "On the 9,127 texts with at least 256 scored positions, the gain is 0.31 pp when both scores "
+    say("Appendix C", "On the 9,127 texts with at least 256 scored positions, the gain is 0.31 pp when both scores "
         "read 64 positions, 0.85 pp at 128 and 3.32 pp at 256",
         prefix_n.R2 + prefix_n.H2, cuts[-1], prefix_gain[cuts[0]], cuts[0],
         prefix_gain[cuts[1]], cuts[1], prefix_gain[cuts[2]], cuts[2])
     short = records("subgroups", "split=='length' and task=='H1'").query("subgroup==@shortest")
-    say("Section 5", "On the 110 L1 texts with fewer than 128 positions (53 positive and 57 negative), "
+    say("Appendix C", "On the 110 L1 texts with fewer than 128 positions (53 positive and 57 negative), "
         "the AUROC is 0.462 for MoTaR and 0.513 for NTS",
         length_n["H1", shortest], int(shortest.split("..")[1]) + 1, same(short.pos), same(short.neg),
         length.crc["H1", shortest], length.r0["H1", shortest])
@@ -432,8 +432,8 @@ def collect():
         evo_gain.groups["r0", "auc"], x.seed["Evo_AUROC_crc_minus_r0"])
 
     # Appendix C
-    say("Table 4", "NTS run is 0.7265", news.r0)
-    say("Table 4", "their evaluation code rounds to 0.726", news.printed)
+    say("Table 9", "NTS run is 0.7265", news.r0)
+    say("Table 9", "their evaluation code rounds to 0.726", news.printed)
     say("Appendix C", "Among the 20 domain F1 values", len(by_domain))
     say("Appendix C", "evaluate eight zero-shot detectors", len(method_entries))
     say("Appendix C", "print 400 values for them, or 336 distinct entries", len(ledger), len(entries))
@@ -466,7 +466,7 @@ def collect():
     say("Appendix C", "in ten of twelve groups and reaches 10.3 pp for synonym",
         int((perturbed > 0).sum()), len(perturbed), perturbed.synonym)
     synonym = records("subgroups", "split=='perturbation' and subgroup=='synonym'").set_index("method")
-    say("Section 5", "for synonym replacement, only reaches 0.704", synonym.auc.crc)
+    say("Section 5", "synonym replacement, where its AUROC of 0.704", synonym.auc.crc)
     say("Appendix C", "from 0.600 to 0.704 on 352 texts", synonym.auc.r0, synonym.auc.crc, same(synonym.n))
     say("Appendix C", "-1.7 pp for homoglyphs and -0.2 pp for zero-width spaces", perturbed.homoglyph, perturbed.zero_width_space)
     say("Appendix C", "on nine of eleven RAID generators and on all six generators of L2",
@@ -482,7 +482,7 @@ def collect():
         evo_all.fp.r0 - evo_all.fp.crc, evo_all.fp.crc, evo_all.fp.r0, same(evo_all.n - evo_all.positive),
         100 * evo_falcon.fpr.crc, 100 * evo_falcon.fpr.r0)
     say("Appendix D", "The pooled F1 difference is -0.77 pp [-2.06, 0.48]", *evo_interval("f1"))
-    say("Appendix D", "contributes 150 human and 150 machine texts",
+    say("Table 22", "contributes 150 human and 150 machine texts",
         same(evo_part.n - evo_part.positive), same(evo_part.positive))
     say("Appendix D", "(3,928 for RAID) and cut like the detector inputs. Its 15 features", probe.calibration_n["test", "R2"], same(features))
     say("Appendix D", "draw on 961 positive and 1,595 negative", matched.pos_used["H1", "crc"], matched.neg_used["H1", "crc"])
@@ -511,6 +511,68 @@ def collect():
     say("Appendix B", "Across 288 timings per score", same(timing.n_runs))
     say("Appendix B", "541 ms for NTS and 542 ms for MoTaR", *timing.p95_ms[["r0", "crc"]])
     say("Appendix B", "13.4 and 13.1 GiB", *timing.peak_mib[["r0", "crc"]] / 1024)
+
+    # The published rows and new reductions have different sources, even when they round alike.
+    def published(name):
+        return records(name + "_reference", root=ROOT / "protocols")
+
+    limits = published("threshold").set_index("method").loc["NTS"].drop("sd")
+    forest = published("supervised").set_index("method").loc["TS-RF"]
+    gains = records("signed_margins").set_index(["task", "method"])
+    original = published("margin").set_index("method").average
+    condition = records("raid_conditions").set_index(["factor", "group", "method"]).auc
+    say("Appendix C", "forest reaches 0.928 on RAID and 0.924 on HART L2, compared with 0.899 and 0.860",
+        forest.raid_auc, forest.hart_auc, pool["auc"].R2.crc, pool["auc"].H2.crc)
+    say("Appendix C", "probe falls from 0.826 to 0.637", probe.auc["test", "R2"], probe_flat.auc.R2)
+    say("Appendix C", "three-slope means of 0.344 and 0.340 for NTS",
+        gains.average["R2", "r0"], original.r0)
+    say("Appendix C", "Our MoTaR mean is 0.387", gains.average["R2", "crc"])
+    say("Appendix C", "the means for Binoculars and MoTaR are 0.278 and 0.313",
+        gains.average["H1", "binoculars"], gains.average["H1", "crc"])
+    say("Appendix C", "Binoculars and Fast-DetectGPT reach 0.822 and 0.826",
+        condition["attack", "synonym", "binoculars"], condition["attack", "synonym", "fast"])
+    say("Appendix C", "MoTaR gains 3.3 pp on greedy decoding and 5.4 pp on sampling",
+        *[100 * (condition["decoding", g, "crc"] - condition["decoding", g, "r0"])
+          for g in ("greedy", "sampling")])
+    say("Appendix C", "Binoculars leads MoTaR 0.929 to 0.906. With the penalty, the order reverses, 0.607 to 0.887",
+        *[condition["repetition_penalty", g, m] for g in ("no", "yes") for m in ("binoculars", "crc")])
+    say("Appendix C", "On RAID paraphrases MoTaR reaches 0.797 and NTS 0.756",
+        condition["attack", "paraphrase", "crc"], condition["attack", "paraphrase", "r0"])
+    attack = published("paraphraser").set_index("method").loc["r0"]
+    say("Appendix C", "published NTS score is 0.800 overall, 0.679 on poetry and 0.837 on recipes",
+        attack.pooled, attack.poetry, attack.recipes)
+    say("Appendix D", "Fast-DetectGPT reaches 0.968 and Binoculars 0.969",
+        evo_dual.auc.fast, evo_dual.auc.binoculars)
+    say("Appendix D", "range from 0.041 to 0.092", limits.min(), limits.max())
+    say("Appendix D", "RAID thresholds of 0.05781 for NTS and 0.03137 for MoTaR",
+        gains.cut["R2", "r0"], gains.cut["R2", "crc"])
+    gem = "domain=='writing' and model=='gemini-1.5-flash-latest'"
+    fal = records("falcon_evo", gem).set_index("method")
+    small_gem = records("q05_evo", gem).set_index("method")
+    say("Appendix D", "higher F1, 0.913 against 0.897", fal.f1.crc, fal.f1.r0)
+    chat = records("falcon_evo", "domain=='xsum' and model=='chatgpt-4o-latest'").set_index("method")
+    say("Appendix D", "The change in F1 there is -6.00 pp", 100 * (chat.f1.crc - chat.f1.r0))
+    temp = published("temperature")
+    best = temp.loc[temp.auroc.idxmax()]
+    say("Appendix D", "range from 0.963 to 0.982, with the maximum at (0.75,1.35)",
+        temp.auroc.min(), best.auroc, best.low, best.high)
+    proxy = published("surrogate").set_index("model").auroc
+    say("Appendix D", "matches the reported 0.980", same([
+        round(fal.auc.r0, 3), proxy["Falcon 7B"], temp.query("low == .70 and high == 1.4").auroc.item()]))
+    say("Appendix D", "Across six models on Gemini Writing, NTS spans 0.731 to 0.980",
+        len(proxy), proxy.min(), proxy.max())
+    say("Appendix D", "on the same 300 texts, AUROC falls to 0.506 for NTS and 0.571 for MoTaR",
+        same([*small_gem.n, *fal.n]), small_gem.auc.r0, small_gem.auc.crc)
+    say("Appendix D", "AUROC +1.91 pp, F1 +0.18 pp", transfer.delta_pp["X_zh", "H1", "auc"],
+        transfer.delta_pp["X_zh", "H1", "f1"])
+    say("Appendix D", "Mean F1 rises from 0.667 to 0.697", q05.f1.r0, q05.f1.crc)
+    say("Appendix D", "MoTaR flags four fewer essays than NTS with Falcon. Under the cap it flags five more",
+        essays.fp["r0", "F1", "TOEFL"] - essays.fp["crc", "F1", "TOEFL"],
+        essays.fp["crc", "DEV05", "TOEFL"] - essays.fp["r0", "DEV05", "TOEFL"])
+    say("Table 22", "We resample 1,132 source groups", same(transfer.loc["E_all"].groups))
+    say("Table 30", "499 bootstrap groups for French and 500 for each other language",
+        same(transfer.loc["X_fr"].groups),
+        same(transfer.loc[["X_ar", "X_es", "X_zh"]].groups))
     return out, added
 
 

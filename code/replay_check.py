@@ -41,10 +41,22 @@ def match(name, original, fresh, fields, values=None):
     print(f"{name:<20} {len(a):>4} rows   {len(cols):>2} columns   max abs {mx:.3g}")
 
 
+def compare_profiles(folder):
+    for name, keys in {
+        "input_lengths": "split domain",
+        "signed_margins": "method task",
+        "raid_conditions": "method factor group",
+    }.items():
+        original, fresh = read(FROZEN, name), read(folder, name)
+        if set(original) != set(fresh):
+            raise ValueError(name + " columns")
+        match(name, original, fresh, keys)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--primary", type=Path, required=True)
-    for name in ("effects", "diagnostics", "dual", "transfer-intervals"):
+    for name in ("effects", "diagnostics", "dual", "profiles", "transfer-intervals"):
         p.add_argument("--" + name, type=Path)
     opt = p.parse_args()
     for name, keys in {
@@ -96,6 +108,8 @@ def main():
                 "method domain task",
                 "n positive tp fp sign threshold auc f1 tpr05 fpr",
             )
+    if opt.profiles:
+        compare_profiles(opt.profiles)
     if opt.transfer_intervals:
         u = pd.read_csv(opt.transfer_intervals, float_precision="round_trip")
         match("transfer_intervals", read(FROZEN, "transfer_intervals"), u, "split task metric")

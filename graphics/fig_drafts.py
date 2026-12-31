@@ -1,53 +1,67 @@
-"""Scores of the four HART drafts under NTS and MoTaR, with the class that each task gives to each draft."""
-from style import *
+"""Overlaid HART histograms on a common frequency scale, plus included labels."""
+from results_style import *
 
-d, q = table("hart_histogram"), table("hart_quartiles").set_index(["method", "label"])
-ROWS = [("H", "Human (H)", OCHRE, True), ("H-edit", "H-edit", OCHRE, False), ("G-edit", "M-edit", PURPLE, False), ("G", "Machine (M)", PURPLE, True)]
-PITCH, TALL = 22, 20.5
-fig = canvas(TEXT, 146)
-peak = d["count"].max()
-for j, (m, name, left, lim, ticks) in enumerate((("r0", "NTS score", 62, (-.16, .62), [0, .2, .4, .6]), ("crc", "MoTaR score", 226, (-.24, .5), [-.2, 0, .2, .4]))):
-    ax = axes(fig, left, 41, 152, 4 * PITCH)
-    for i, (k, _, c, solid) in enumerate(ROWS):
-        r = d[(d.method == m) & (d.label == k)]
-        assert r["count"].sum() == 2000 and np.allclose(r.right - r.left, .01)
-        base = 3 - i
-        used = r[r["count"] > 0]
-        assert lim[0] < used.left.min() and used.right.max() < lim[1]      # nothing is clipped
-        x = np.r_[used.left.min(), np.repeat(np.arange(round(100 * used.left.min()) + 1, round(100 * used.right.max())) / 100, 2), used.right.max()]
-        span = r[(r.left >= used.left.min() - 1e-9) & (r.right <= used.right.max() + 1e-9)]["count"].to_numpy()
-        y = base + np.repeat(span, 2) / peak * TALL / PITCH
-        ax.fill_between(x, base, y, color=c if solid else "white", lw=0, alpha=1)
-        if not solid:
-            ax.fill_between(x, base, y, facecolor=mpl.colors.to_rgba(c, .22), lw=0)
-        ax.plot(x, y, color=c, lw=.8)
-        ax.plot([lim[0], lim[1]], [base, base], color=RULE, lw=.6)
-        a, mid, b = q.loc[(m, k), ["q25", "median", "q75"]]
-        ax.plot([a, b], [base, base], color=INK, lw=2.6, solid_capstyle="butt", clip_on=False, zorder=4)
-        ax.plot([mid], [base], marker="d", ms=5, color="white", mec=INK, mew=1, ls="", clip_on=False, zorder=5)
-    ax.set(xlim=lim, ylim=(-.12, 4), xticks=ticks, yticks=[.3, 1.3, 2.3, 3.3])
-    ax.set_xticklabels([f"{t:g}".replace("-", "−") for t in ticks])
-    ax.set_yticklabels([r[1] for r in ROWS[::-1]] if j == 0 else []); ax.tick_params(axis="y", length=0, pad=4)
-    ax.spines["left"].set_visible(False)
-    ax.set_xlabel(name); letter(fig, ax, "(%s)" % "ab"[j])
-# Which drafts count as machine text in each task
-ax = axes(fig, 394, 41, 57, 4 * PITCH)
-POSITIVE = {"L3": {"G"}, "L2": {"G", "G-edit"}, "L1": {"G", "G-edit", "H-edit"}}
-s = table("hart_support")
-for i, t in enumerate(("L3", "L2", "L1")):
-    part = s[(s.task == "H" + t[1]) & (s.n > 0)]
-    assert set(part[part["mask"] == 1].version) == POSITIVE[t]
-    for r, (k, *_ ) in enumerate(ROWS):
-        on = k in POSITIVE[t]
-        ax.plot(i, 3.3 - r, marker="o", ms=7, color=INK, mfc=INK if on else "white", mew=1.1, ls="")
-ax.set(xlim=(-.5, 2.5), ylim=(-.12, 4), xticks=[0, 1, 2], yticks=[]); ax.set_xticklabels(["L3", "L2", "L1"])
-ax.tick_params(axis="x", length=0, pad=4.8)
-for side in ax.spines.values():
-    side.set_visible(False)
-ax.set_xlabel("HART task"); letter(fig, ax, "(c)")
-from matplotlib.lines import Line2D
-on, off = (Line2D([], [], marker="o", ms=7, color=INK, mfc=f, mew=1.1, ls="") for f in (INK, "white"))
-box = Line2D([], [], color=INK, lw=2.6, marker="d", ms=5, mfc="white", mec=INK, mew=1)
-fig.legend([box, on, off], ["Median and middle half", "Labeled positive", "Labeled negative"], loc="lower center", ncol=3, bbox_to_anchor=(.56, 133.5 / fig.H),
-           handlelength=1.4, handletextpad=.5, columnspacing=1.6, borderpad=0, borderaxespad=0)
+data = table("hart_histogram")
+q = table("hart_quartiles").set_index(["method", "label"])
+sup = table("hart_support")
+fig = canvas(TEXT, 145)
+lefts, w, ht = [39, 183], 136, 42
+scales = [("r0", "NTS", (-.18, .64), [0, .2, .4, .6]),
+          ("crc", "MoTaR", (-.25, .54), [-.2, 0, .2, .4])]
+labels = [("Original", "G", "H"), ("Edited", "G-edit", "H-edit")]
+for i, (method, name, lim, ticks) in enumerate(scales):
+    for j, (kind, mach, human) in enumerate(labels):
+        y0 = [83, 32][j]
+        ax = axes(fig, lefts[i], y0, w, ht)
+        frame(ax, box=True, edge="#727579", lw=.47)
+        for z, (k, line, pale) in enumerate(((mach, HIST_M, VFILL), (human, HIST_H, TFILL))):
+            d = data[(data.method == method) & (data.label == k)].sort_values("left")
+            counts = d["count"].to_numpy()
+            edges = np.r_[d.left.values, d.right.iloc[-1]]
+            np.testing.assert_allclose(edges, np.arange(-30, 71) / 100, atol=1e-12)
+            assert counts.sum() == 2000 and max(counts) <= 240
+            assert not counts[(edges[:-1] < lim[0]) | (edges[1:] > lim[1])].any()
+            # Duplicate each edge: the area is a true histogram, with every step retained.
+            x, y = np.repeat(edges, 2)[1:-1], np.repeat(counts, 2)
+            ax.fill_between(x, 0, y, color=pale, alpha=.80, lw=0, zorder=z+1)
+            ax.plot(x, y, color=line, lw=.77, zorder=4+z, solid_joinstyle="miter")
+            a, mid, b = q.loc[(method, k), ["q25", "median", "q75"]]
+            assert a <= mid <= b
+            ax.plot([a, b], [302 - 38*z] * 2, lw=1.85, solid_capstyle="butt", color=line, zorder=6)
+            ax.plot(mid, 302 - 38*z, ls="", color=line, marker="D", ms=3.15, mew=.7,
+                    mfc="white", zorder=7)
+        ax.set(xlim=lim, ylim=(0, 326), yticks=[0, 200], xticks=ticks)
+        ax.tick_params(length=1.55, pad=1.55)
+        if i:
+            ax.tick_params(labelleft=False)
+        else:
+            put(fig, 7.4, y0 + ht / 2, kind, rotation=90)
+        if not j:
+            ax.tick_params(bottom=False, labelbottom=False)
+        else:
+            ax.set_xticklabels([simplify(t) for t in ticks])
+            letter(fig, ax, f"({'ab'[i]}) {name} score", y=1.7)
+
+# HART level masks change the class and sometimes the number of texts per class.
+# + and − indicate the class of the *included* instances, not that a version is universal.
+for col, task in enumerate(("H3", "H2", "H1")):
+    x = 376 + col * 31.5
+    put(fig, x, 116.6, "L" + task[1], bbox=dict(boxstyle="round,pad=.15",
+        facecolor=[L3, L2, L1][col], edgecolor="none"))
+    for k, (v, rowname) in enumerate((("H", "H"), ("H-edit", "H-edit"),
+                                      ("G-edit", "M-edit"), ("G", "M"))):
+        chosen = sup[(sup.task == task) & (sup.version == v) & (sup["mask"] >= 0) & (sup.n > 0)]
+        assert len(chosen) == 1
+        cell = chosen.iloc[0]
+        value = ("+" if cell["mask"] else "−") + str(int(cell.n))
+        y = 98.0 - 18.5*k
+        if not col:
+            put(fig, 356, y, rowname, ha="right")
+        put(fig, x, y, value)
+put(fig, 391, 137.5, "+ Positive    − Negative")
+put(fig, 391, 7.1, "(c) Included texts")
+patch = [Patch(fc=p, ec=c, linewidth=.7) for c,p in ((HIST_M, VFILL), (HIST_H, TFILL))]
+mid = Line2D([], [], color=CHARCOAL, lw=1.6, marker="D", ms=3.6, mfc="white", mew=.75)
+key(fig, patch + [mid], ["Machine (M)", "Human (H)", "Median and middle half"],
+    0, 336, 132, spacing=1.5)
 save(fig, "fig_drafts")

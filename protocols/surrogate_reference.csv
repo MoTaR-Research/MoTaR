@@ -1,0 +1,7 @@
+model,auroc
+Llama 2 7B,0.921
+Llama 3.1 8B,0.954
+Falcon 7B,0.980
+Falcon 7B Instruct,0.767
+GPT-Neo 2.7B,0.890
+GPT-2 XL,0.731

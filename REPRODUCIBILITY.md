@@ -131,6 +131,36 @@ python code/original_controls.py --nts "$ASSETS/nts" --base "$ASSETS/falcon" --i
 
 The paper reports the `replay` values. The archived LRR code calls a function that the repository does not define, so both LRR versions are reconstructions. We chose the second after seeing that it matches the logs. Agreement does not identify the code that produced them. IRM is computed from two separate passes instead of two models in memory at once.
 
+### RAID conditions, signed margins and input lengths
+
+After sections 3 and 6, run the following command on the same input files and in their original row order. It needs no additional inference.
+
+~~~bash
+python code/profiles.py --nts "$ASSETS/nts" --cache "$WORK/traces" \
+  --dual "$WORK/dual" --native "$WORK/native_controls" --output "$WORK/profiles"
+~~~
+
+The script pairs the Falcon scores with Fast-DetectGPT, Binoculars and IRM. It checks native token counts against the trace offsets. Each direction and cutoff is fitted once per task on development data, then kept fixed for every subgroup. The signed-margin scale is the population standard deviation of the development margins after label alignment. The average of three test means uses slopes 0.5, 2 and 5. It is a labeled diagnostic.
+
+For each RAID attack both classes share the attack tag, including the lower-case label `none`. Decoding and repetition penalty are machine attributes. Those rows each reuse all 2,000 human texts. Run the command in section 10 to compare all three output tables with the stored aggregates.
+
+### Published comparisons
+
+The [NTS paper](https://aclanthology.org/2026.acl-long.1748/) reports these values under its benchmark protocols. They enter the displays as reported values, separate from local replay. Each file below is in `protocols/`.
+
+| Reference file | NTS table | Use |
+| --- | --- | --- |
+| timing_reference.csv | 3 | A40 seconds and GB. The RTX 3090 rows use local latency measurements and GiB. |
+| supervised_reference.csv | 4, 16, 17 | Supervised pooled metrics from 4 and domain AUROCs from 16 and 17. The last column preserves the RAID F1 printed in 16. |
+| margin_reference.csv | 5 | RAID signed confidence. Measured values at the same slopes are in the results directory. |
+| published_languages.csv | 11 | Per-language AUROCs. The radar chart computes an unweighted mean over five language values. |
+| paraphraser_reference.csv | 12 | Results on the separate TempParaphraser attack. |
+| threshold_reference.csv | 13 | Thresholds fitted per generator and domain. The transfer experiment instead fixes one RAID threshold per detector. |
+| temperature_reference.csv | 14 | Nine temperature pairs on Gemini Writing. |
+| surrogate_reference.csv | 15 | NTS on six scoring models. Paired comparisons use Falcon-7B and Qwen2.5-0.5B. |
+
+Two RAID F1 entries differ between the summary and detailed supervised tables. RADAR is 0.77 in the summary and 0.78 in the detailed table. Ghostbuster is 0.76 and 0.75, respectively. The supervised table uses the summary consistently for pooled values. The published TS-RF domain scores are transcribed from the paper. Supervised results never enter the paired comparisons.
+
 ## 7. Shared RAID sources
 
 ```bash
@@ -165,13 +195,13 @@ python code/histograms.py --nts "$ASSETS/nts" --cache "$WORK/traces" --output "$
 
 This counts the NTS and MoTaR test scores of the 8,000 HART texts by draft and prints the largest difference from the stored files behind Figure 5. The bins are fixed: width 0.01 from -0.30 to 0.70, closed on the left, so a score on an edge opens its bin. A score outside them stops the script, so none can be cut off. Only counts and quartiles are stored. The stored counts were made from the complete original scores after the test evaluation. The script was added later. Run on all 16,000 original scores, it gives the same counts. `code/tests/test_displays.py` checks that the stored counts are consistent with the stored AUROC of Level 2 and of the six draft pairs for both scores.
 
-`protocols/published_languages.csv` holds the 60 AUROC values that Ma et al. (2026) print in their Table 11, for four detectors, three levels and five languages. The 45 values of Fast-DetectGPT, Binoculars and IRM enter the language table of our appendix as reported results. The 15 NTS values serve as a check. All 15 of our reruns lie within half a printed unit of them. One differs in the displayed digits: English Level 1 is 0.7265 in our run, which our table shows as 0.727 and the NTS paper prints as 0.726. Outside English we reran only NTS.
+`protocols/published_languages.csv` holds the 60 AUROC values that Ma et al. (2026) print in their Table 11, for four detectors, three levels and five languages. The 45 values of Fast-DetectGPT, Binoculars and IRM enter the language table of our appendix as reported results. The 15 NTS values serve as a check. All 15 of our reruns lie within half a printed unit of them. One differs in the displayed digits: English Level 1 is 0.7265 in our run, which our table shows as 0.727 and the NTS paper prints as 0.726. Outside English the paired runs cover NTS and MoTaR. The other three detectors use the published values.
 
 ## 10. Compare a replay with the stored results
 
 ```bash
 python code/replay_check.py --primary "$WORK/primary" --effects "$WORK/effects" --diagnostics "$WORK/diagnostics" \
-  --dual "$WORK/dual_audit" --transfer-intervals "$WORK/transfer_intervals.csv"
+  --dual "$WORK/dual_audit" --profiles "$WORK/profiles" --transfer-intervals "$WORK/transfer_intervals.csv"
 ```
 
 The comparison assumes the hardware and versions above. `upstream.py` and `extension_intervals.py` compare their own output with the stored files.

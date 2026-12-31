@@ -1,23 +1,23 @@
 # Figure and table sources
 
-`python build_all.py` reads `../results` and writes `../build/figures/*.pdf` and `../build/tables/*.tex`. It needs numpy, pandas, matplotlib and a local copy of Times New Roman (regular). The font file is not redistributed.
+Run `python graphics/build_all.py` from the release root. The scripts read `results/` and `protocols/`, then write ten vector PDFs to `build/figures/` and 32 LaTeX tables to `build/tables/`. Use the versions in `graphics/requirements.txt` and a local copy of Times New Roman regular. Set `TIMES_NEW_ROMAN` to the font file when necessary. The font file is not redistributed.
 
-`style.py` draws at final print size, so 1 pt in a script is 1 pt on paper. On save it rejects any label that is not Times New Roman regular, lies outside 10 to 10.95 pt, contains mathtext, leaves the canvas or overlaps another label, and any axes title.
+The figures use final print dimensions. The shared style checks family, weight, size, canvas boundaries and label collisions. Curve simplification is disabled to preserve bin edges. Colors identify the variable in the legend above each plot. Labels, line patterns, markers or fixed positions distinguish series.
 
-| Script | Data |
+| Figure and script | Inputs and interpretation |
 | --- | --- |
-| `fig_example.py` | exact arithmetic for the two-text example |
-| `fig_pipeline.py` | converts `pipeline/fig_pipeline.svg` to PDF. No measured data |
-| `fig_response.py` | exact response of Eq. 15 and the kernel of Eq. 8, with the constants of `code/motar.py` |
-| `fig_domains.py` | `all.csv`. Differences between MoTaR and NTS in AUROC and F1 |
-| `fig_drafts.py` | `hart_histogram.csv`, `hart_quartiles.csv`, `hart_support.csv` |
-| `fig_mechanism.py` | `deciles.csv`, `ablation_paired.csv`, `evo_mechanism.csv`, `paired_extensions.csv`. HART and EvoBench traces sit in separate panels with one legend |
-| `fig_false_alarm.py` | `falcon_negative.csv` |
-| `fig_length.py`, `fig_perturbation.py` | `subgroups.csv` |
-| `fig_language.py` | `transfer_intervals.csv` |
-| `tables.py` | all tables. Baselines come from `native_controls.csv`, `lrr_bf16.csv`, `dual_operating.csv` and `extended_provenance.csv`, and the published language values from `../protocols/published_languages.csv` |
+| 1, fig_example.py | Constructed distributions with equal likelihood. |
+| 2, fig_pipeline.py | Converts the editable vector example to PDF. See below. |
+| 3, fig_response.py | Response in Eq. 15 and kernel in Eq. 8 using the score constants. |
+| 4, fig_domains.py | all.csv. Paired differences from NTS in AUROC and F1, by domain. |
+| 5, fig_drafts.py | hart_histogram.csv, hart_quartiles.csv and hart_support.csv. Eight histograms, quartiles and level-specific class counts. |
+| 6, fig_mechanism.py | deciles.csv, ablation_paired.csv, evo_mechanism.csv and paired_extensions.csv. Decile means of the modal term, the relative position weights and full-minus-ablated effects. |
+| 7, fig_false_alarm.py | falcon_negative.csv. Counts, rates and Wilson intervals under two RAID thresholds. |
+| 8, fig_length.py | subgroups.csv. Four bins per task, with the first length and text count printed for each bin. |
+| 9, fig_perturbation.py | raid_conditions.csv. Five detectors across twelve perturbations, two decoders and two repetition settings. |
+| 10, fig_language.py | all.csv, languages.csv and protocols/published_languages.csv. Five news languages and their equal-weight mean. |
 
-Colors keep one meaning throughout: blue and orange are MoTaR and NTS, purple and ochre are machine and human drafts, teal and rose are the modal and the tail term. Curves keep every vertex, because path simplification would turn histogram steps into slopes. Marker shape, line style, position or a label repeats every distinction.
+`tables.py` reads the retained numerical precision. It adds the published reference blocks described in `REPRODUCIBILITY.md`. The domain tables emphasize unrounded maxima. Entries that print alike can differ after the last digit shown.
 
 ## Editing Figure 2
 

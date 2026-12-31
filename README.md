@@ -8,10 +8,9 @@ MoTaR fits no weights. Its constants were chosen on labeled development data, an
 
 The comparison covers formally published methods and the paper's own diagnostic controls. The tables and plots read the retained aggregate rows at their stored precision. No text, individual score, model weight or private path is required to regenerate the displays. The original timings were measured on a shared device in a larger interleaved run. A fresh run times only the methods shown here, so scheduling and absolute latency may differ.
 
-
 ### Reproduce the displays
 
-Run these commands from the extracted root after the integrity checks, in a working copy. The scripts read `results/` and write `build/`. Use Times New Roman and the plotting dependencies in `graphics/`.
+Run these commands from the extracted root after the integrity checks, in a working copy. The scripts read `results/` and `protocols/` and write `build/`. Use Times New Roman and the plotting dependencies in `graphics/`.
 
 ~~~bash
 python graphics/build_all.py
@@ -24,12 +23,12 @@ No model, GPU or text is needed.
 ```bash
 python -m pip install -r requirements-light.txt
 export PYTHONPATH="$PWD/code"
-python -m unittest discover -s code/tests   # 49 tests
+python -m unittest discover -s code/tests   # 57 tests
 python code/verify.py --files               # manifest and consistency of the aggregates
 python code/reported.py                     # selected statements of the paper against the aggregates
 ```
 
-The statement checker reads selected numerical results, sample sizes and paired intervals from the aggregate tables and protocols. It rejects blank or nonfinite records. The figure and table generators provide a separate check of the displayed results.
+The statement checker compares 460 values in 195 selected statements with the aggregate results and published reference tables. It rejects blank or nonfinite records. The figure and table generators provide a separate check of the displayed results.
 
 ## Score one text
 
@@ -48,10 +47,10 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 | `code/motar.py` | The score, from logits or from stored per-position statistics |
 | `code/detectors.py`, `dual.py`, `original_controls.py`, `likelihood.py` | NTS and the other published baselines |
 | `code/extract.py`, `evaluate.py`, `suite.py`, `paired.py` | Extraction, calibration, evaluation, ablations and bootstrap |
-| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `histograms.py`, `timing.py` | Secondary analyses |
+| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `histograms.py`, `profiles.py`, `timing.py` | Secondary analyses |
 | `code/verify.py`, `reported.py`, `replay_check.py` | Checks of the aggregates, of selected statements in the paper and of a fresh replay |
 | `code/tests/` | Tests of the score, its identities and guards, ties, calibration, grouping, the baselines, the added intervals, the statement check, the score histograms and the drawing of Figure 2. None needs a model |
-| `graphics/` | Sources of the ten figures and 17 tables. `graphics/pipeline/` holds Figure 2 as an editable draw.io file and as SVG |
+| `graphics/` | Sources of the ten figures and 32 tables. `graphics/pipeline/` holds Figure 2 as an editable draw.io file and as SVG |
 | `protocols/` | Fixed configuration, development record, source revisions and checksums, published reference values |
 | `results/` | Aggregate results only. See `results/README.md` |
 
@@ -60,7 +59,3 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 ## Not included
 
 The package holds no texts, no document scores, no model weights and no third-party code. Obtain those from their sources at the revisions in `protocols/assets.json` and follow their terms.
-
-## Use of generative AI
-
-OpenAI Codex contributed to the design, implementation, execution and analysis of the experiments and to the original code and documentation. Anthropic Claude reviewed the code and results, added the identity tests, the check of selected statements and the scripts for the added intervals and the histograms, renamed the method, drew the figures, and revised this documentation.

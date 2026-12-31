@@ -1,23 +1,38 @@
-"""Human essays flagged by thresholds carried over from RAID development, with counts and Wilson intervals."""
-from style import *
+"""Two thresholds evaluated on the same essays. Counts are paired with rates."""
+from results_style import *
 
 d = table("falcon_negative").query("task=='R2'").set_index(["method", "policy", "cohort"])
-fig = canvas(COLUMN, 156)
-ax = axes(fig, 46, 29, 124, 112)
-rows = [("TOEFL", "F1", 6.1), ("TOEFL", "DEV05", 4.5), ("Hewlett", "F1", 1.9), ("Hewlett", "DEV05", .3)]
-hs = []
-for m, lab, c, mk, f, off in [("r0", "NTS", ORANGE, "s", "white", .4), ("crc", "MoTaR", BLUE, "o", BLUE, -.4)]:
-    for co, pol, y in rows:
-        r = d.loc[(m, pol, co)]
-        assert abs(r.fpr - r.fp / r.n) < 1e-12
-        ax.plot([100 * r.low, 100 * r.high], [y + off] * 2, color=c, lw=1.5, solid_capstyle="butt")
-        h, = ax.plot(100 * r.fpr, y + off, color=c, marker=mk, ms=5.2, mfc=f, mew=1.2, ls="")
-        ax.text(93, y + off, f"{int(r.fp)}/{int(r.n)}", ha="right", va="center")
-    hs.append((h, lab))
-ax.set(xlim=(-3, 72), ylim=(-.6, 8), xticks=[0, 20, 40, 60], yticks=[y for *_, y in rows])
-ax.set_yticklabels(["Max F1", "5% cap"] * 2); ax.tick_params(axis="y", length=0, pad=5)
-ax.text(1.6, 7.42, "TOEFL essays", ha="left", va="center"); ax.text(1.6, 3.22, "US school essays", ha="left", va="center")
-ax.spines["left"].set_visible(False); ax.axvline(0, color=INK, lw=.8, zorder=0)
-ax.set_xlabel("Human essays flagged (%)")
-legend(fig, ax, [h for h, _ in hs], [l for _, l in hs], 2, handlelength=1.0, gap=2)
+fig = canvas(COLUMN, 153)
+styles = [("crc", "MoTaR", RED, "o", "-"), ("r0", "NTS", "#32aac9", "s", TRACE_DASH)]
+for j, (co, lab) in enumerate([("TOEFL", "(a) TOEFL"), ("Hewlett", "(b) US school")]):
+    left, width = 31 + 94*j, 90.
+    ax = axes(fig, left, 56, width, 80)
+    frame(ax, box=True, lw=.55)
+    names = ["Max F1", "5% cap"]
+    for k, (m, _, c, marker, ls) in enumerate(styles):
+        v = d.loc[[(m, u, co) for u in ("F1", "DEV05")]]
+        np.testing.assert_allclose(v.fpr, v.fp / v.n, rtol=0, atol=1.e-12)
+        y, low, high = v[["fpr", "low", "high"]].to_numpy().T * 100
+        assert (low > -1e-12).all() and (high < 71).all()
+        # Slight horizontal offset keeps coincident zero intervals separate.
+        x = np.array([0, 1]) + (k - .5) * .192
+        ax.errorbar(x, y, yerr=np.maximum([y - low, high - y], 0), lw=1.06,
+                    linestyle=ls, color=c, marker=marker, mfc=c if not k else "white",
+                    mec=c, mew=1, ms=4.25, capsize=2, capthick=.8, elinewidth=.85, zorder=2+k)
+        for h, z in enumerate(v.itertuples()):
+            xpos = left + (h + .5) * width / 2
+            put(fig, xpos+2, 33.5-11.7*k, f"{int(z.fp)}/{int(z.n)}")
+            fig.add_artist(Line2D([(xpos-15.5)/fig.W], [(33.5-11.7*k)/fig.H],
+                                 transform=fig.transFigure, marker=marker, ms=4, ls="",
+                                 mfc=c if not k else "white", mec=c, mew=.9))
+    ax.set(xlim=(-.5, 1.5), ylim=(-4.4, 71), xticks=[0, 1], yticks=[0, 20, 40, 60])
+    ax.set_xticklabels(names)
+    if not j:
+        ax.set_ylabel("False positives (%)", labelpad=1.4)
+    else:
+        ax.tick_params(labelleft=False)
+    letter(fig, ax, lab, y=1.4)
+key(fig, [Line2D([], [], lw=1.12, color=c, ls=ls, marker=mk, ms=4, mfc=c if i==0 else "white")
+          for i, (m, _, c, mk, ls) in enumerate(styles)],
+    [s[1] for s in styles], 0, fig.W, 140, spacing=2)
 save(fig, "fig_false_alarm")

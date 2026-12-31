@@ -1,25 +1,47 @@
-"""AUROC on RAID by listed perturbation. Both scores share one line per row, nested so that neither hides the other."""
-from style import *
+"""Five detectors on the RAID perturbation, decoding and repetition strata."""
+from results_style import *
 
-d = table("subgroups").query("split=='perturbation'").pivot(index="subgroup", columns="method", values="auc")
-lab = {"none": "None", "alternative_spelling": "Spelling variant", "article_deletion": "Article deletion", "homoglyph": "Homoglyph",
-       "insert_paragraphs": "Paragraph breaks", "number": "Number swap", "paraphrase": "Paraphrase", "perplexity_misspelling": "Misspelling",
-       "synonym": "Synonym", "upper_lower": "Case swap", "whitespace": "Whitespace", "zero_width_space": "Zero-width space"}
-assert set(d.index) == set(lab)
-gain = 100 * (d["crc"] - d["r0"])
-order = ["none"] + list(gain.drop("none").sort_values(ascending=False).index)
-fig = canvas(COLUMN, 206)
-ax = axes(fig, 80, 29, 102, 160)
-for i, k in enumerate(order):
-    y = len(order) - 1 - i + (.45 if k == "none" else 0) - (.45 if gain[k] < 0 else 0)
-    ax.plot([d.r0[k], d.crc[k]], [y, y], color=RULE, lw=1.1, zorder=1)
-    a, = ax.plot(d.r0[k], y, ls="", marker="s", ms=6.6, mfc="white", mec=ORANGE, mew=1.3, zorder=2)
-    b, = ax.plot(d.crc[k], y, ls="", marker="o", ms=4.2, color=BLUE, zorder=3)
-    ax.text(.545, y, lab[k], ha="right", va="center")
-    ax.text(1.145, y, f"{gain[k]:+.1f}".replace("-", "−"), ha="right", va="center")
-ax.text(1.145, 12.0, "pp", ha="right", va="bottom")
-ax.set(xlim=(.57, 1.0), ylim=(-1.0, 12.0), xticks=[.6, .7, .8, .9, 1.0], yticks=[])
-ax.set_xticklabels(["0.6", "0.7", "0.8", "0.9", "1"]); ax.spines["left"].set_visible(False)
-ax.set_xlabel("AUROC")
-legend(fig, ax, [a, b], ["NTS", "MoTaR"], 2, handlelength=1.0, gap=3)
+d = table("raid_conditions")
+cols = [("crc", "MoTaR", CORAL), ("r0", "NTS", PLUM),
+        ("binoculars", "Binoculars", SKY), ("fast", "Fast-DetectGPT", SEA),
+        ("irm", "IRM", NAVY)]
+attack = [("none", "None"), ("zero_width_space", "Zero-width"),
+          ("homoglyph", "Homoglyph"), ("whitespace", "Whitespace"),
+          ("insert_paragraphs", "Paragraphs"), ("perplexity_misspelling", "Misspelling"),
+          ("number", "Number"), ("alternative_spelling", "Spelling"),
+          ("article_deletion", "Deletion"), ("upper_lower", "Case"),
+          ("paraphrase", "Paraphrase"), ("synonym", "Synonym")]
+facets = [("attack", "(a) Perturbation", attack),
+          ("decoding", "(b) Decoding", [("greedy", "Greedy"), ("sampling", "Sampling")]),
+          ("repetition_penalty", "(c) Penalty", [("no", "No"), ("yes", "Yes")])]
+fig = canvas(TEXT, 144)
+for j, (keyname, caption, selection) in enumerate(facets):
+    left, w = [(31,267),(309,62),(388,62)][j]
+    ax = axes(fig, left, 51, w, 62)
+    frame(ax)
+    names, labels = zip(*selection)
+    src = d[d.factor == keyname]
+    m = ordered(src, ("group", list(names)), ("method",[t[0]for t in cols]),"auc")
+    assert m.shape == (len(selection), len(cols)) and np.all((.35 < m) & (m <= 1))
+    unit = .167 if not j else .15
+    for k, (_, _, c) in enumerate(cols):
+        ax.bar(np.arange(len(selection)) + (k-2)*unit, m[:, k] - .35, bottom=.35,
+               width=unit*.953, color=c, lw=0)
+    ax.set(xlim=(-.5, len(selection)-.5), ylim=(.35, 1.006),
+           xticks=np.arange(len(selection)), yticks=[.4,.6,.8,1.])
+    ax.set_xticklabels(labels, ha="right" if j!=2 else "center",
+                       va="center" if j!=2 else "top", rotation=[34,32,0][j],
+                       rotation_mode="anchor")
+    ax.tick_params(axis="x",length=0,pad=5.5)
+    if not j:
+        ax.set_ylabel("AUROC",labelpad=1.4)
+    else:
+        ax.tick_params(labelleft=False, left=False)
+        ax.spines["left"].set_visible(False)
+    for i, val in enumerate(100*(m[:,0] - m[:,1])):
+        put(fig, left + (i+.5)*w/len(selection), 120, f"{val:.1f}".replace("-", "−"))
+    letter(fig, ax, caption, y=1.4)
+put(fig, 27, 120, "Δ", ha="right")
+key(fig, [Patch(fc=c) for _,_,c in cols], [lab for _,lab,_ in cols],
+    0,fig.W,131,spacing=1.52)
 save(fig, "fig_perturbation")

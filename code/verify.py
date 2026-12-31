@@ -188,6 +188,11 @@ def verify_secondary():
     x = get("transfer_intervals")
     assert len(x) == 28 and x.draws.eq(4096).all()
     assert x.low.le(x.high).all()
+    expected_clusters = {"E_all": 1132, "X_fr": 499, "X_ar": 500, "X_es": 500,
+                         "X_zh": 500, "news_nonEnglish": 1999}
+    assert set(x.split) == set(expected_clusters)
+    assert x.groups.eq(x.split.map(expected_clusters)).all()
+    assert not x.duplicated(["split", "task", "metric"]).any()
     lang = get("languages").set_index(["split", "calibration", "method"]).sort_index()
     for k in ["auc", "f1"]:
         d = x[(x.metric == k) & x.split.str.startswith("X_")]
@@ -341,6 +346,66 @@ def verify_results():
     print(detail.to_string(index=False))
 
 
+def verify_profiles():
+    """Check new slices against held thresholds, pooled counts and prior strata."""
+    from profiles import DETECTORS
+
+    m, g = get("signed_margins"), get("raid_conditions")
+    counts(m)
+    counts(g)
+    assert len(m) == 20 and len(g) == 80
+    assert not g.duplicated(["method", "factor", "group"]).any()
+    assert not m.duplicated(["method", "task"]).any()
+    assert set(m.method) == set(g.method) == set(DETECTORS)
+    assert set(m.task) == set(TASKS)
+    assert np.isfinite(m.select_dtypes("number")).all().all()
+    assert np.isfinite(g.select_dtypes("number")).all().all()
+    assert m.sigma.gt(0).all() and m.sign.abs().eq(1).all() and m.n_dev.eq(m.n).all()
+    assert m[["k05", "k2", "k5"]].abs().le(1).all().all()
+    close((m.k05 + m.k2 + m.k5) / 3, m.average)
+    merged = pd.concat([get("all").query("policy == 'full'"), get("dual_operating"),
+                        get("native_controls")], ignore_index=True)
+    baseline = merged[merged.method.isin(DETECTORS) & (merged.domain == "ALL")]
+    base = baseline.set_index(["method", "task"], verify_integrity=True)
+    prev = get("subgroups").query("split == 'perturbation'").set_index(["method", "subgroup"])
+    for row in m.itertuples():
+        b = base.loc[(row.method, row.task)]
+        for k in ("sign", "tp", "fp", "n", "positive", "auc", "f1"):
+            close(getattr(row, k), b[k])
+        close(row.cut, b.cut if row.method == "irm" else b.threshold)
+        if row.task != "R2":
+            continue
+        q = g[g.method == row.method]
+        assert set(q.factor) == {"attack", "decoding", "repetition_penalty"}
+        a = q[q.factor == "attack"]
+        assert len(a) == 12 and set(a.group) == set(prev.index.get_level_values("subgroup"))
+        for k in ("n", "positive", "tp", "fp"):
+            assert a[k].sum() == getattr(row, k)
+        for item in a.itertuples():
+            if row.method in ("crc", "r0"):
+                t = prev.loc[(row.method, item.group)]
+                for k in ("tp", "fp", "n", "auc", "f1"):
+                    close(getattr(item, k), t[k])
+                assert item.positive == t.pos
+        for factor, tags in [("decoding", {"greedy", "sampling"}), ("repetition_penalty", {"yes", "no"})]:
+            d = q[q.factor == factor]
+            assert set(d.group) == tags
+            assert (d.n - d.positive).eq(row.n - row.positive).all() and d.fp.eq(row.fp).all()
+            assert d.positive.sum() == row.positive and d.tp.sum() == row.tp
+    for k in ("n", "positive"):
+        assert g.groupby(["factor", "group"])[k].nunique().eq(1).all()
+    lengths = get("input_lengths")
+    assert len(lengths) == 30 and not lengths.duplicated(["split", "domain"]).any()
+    assert lengths["n"].gt(0).all() and lengths.total.ge(lengths["n"]).all()
+    assert lengths["median"].between(1, lengths.total).all()
+    assert lengths.units.eq("chars").equals(lengths.split.eq("X_zh"))
+    assert lengths.units.eq("words").equals(lengths.split.ne("X_zh"))
+    assert lengths.groupby("split").n.sum().to_dict() == {
+        "R_dev": 4000, "R_test": 4000, "H_dev": 8000, "H_test": 8000,
+        "X_zh": 2000, "X_fr": 2000, "X_ar": 2000, "X_es": 2000, "E_all": 2400}
+    print("PASS 20 signed-margin profiles, 80 condition rows and 30 input groups")
+
+
 def verify_files():
     idx = ROOT / "SHA256SUMS.txt"
     expected = {}
@@ -371,3 +436,4 @@ if __name__ == "__main__":
         verify_files()
     verify_results()
     verify_secondary()
+    verify_profiles()

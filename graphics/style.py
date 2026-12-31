@@ -64,6 +64,31 @@ def letter(fig, ax, text, y=1):
     fig.text((box.x0 + box.x1) / 2, y / fig.H, text, ha="center", va="bottom")
 
 
+def rotated_clearance(fig, first, second):
+    """Test true ink at 4x. A long slanted label's axis-aligned box covers its neighbor."""
+    from matplotlib.backends.backend_agg import RendererAgg
+    dpi = fig.dpi
+    try:
+        fig.set_dpi(288)
+        def mask(text):
+            out = RendererAgg(round(fig.bbox.width), round(fig.bbox.height), fig.dpi)
+            out.clear()
+            text.draw(out)
+            return np.asarray(out.buffer_rgba())[:, :, 3].copy() > 0
+        a, b = mask(first), mask(second)
+        if not (a.any() and b.any()):
+            raise ValueError("missing visible label")
+        pad = 5       # 1.25 bp clearance at 288 dpi
+        buf = np.pad(a, pad)
+        for dx in range(2*pad+1):
+            for dy in range(2*pad+1):
+                if (buf[dy:dy+a.shape[0], dx:dx+a.shape[1]] & b).any():
+                    return False
+        return True
+    finally:
+        fig.set_dpi(dpi)
+
+
 def save(fig, name):
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
@@ -79,11 +104,15 @@ def save(fig, name):
         assert t.get_fontname() == NAME and t.get_weight() in ("normal", 400) and t.get_style() == "normal", (s, t.get_fontname())
         assert LOW - 1e-6 <= t.get_fontsize() <= HIGH + 1e-6, (s, t.get_fontsize())
         assert b.x0 >= -.5 and b.y0 >= -.5 and b.x1 <= fig.bbox.width + .5 and b.y1 <= fig.bbox.height + .5, ("outside", s, b.bounds)
-        boxes.append((s, b))
-    for i, (s, a) in enumerate(boxes):
-        for u, b in boxes[i + 1:]:
+        boxes.append((s, b.frozen(), t))
+    for i, (s, a, first) in enumerate(boxes):
+        for u, b, second in boxes[i + 1:]:
             w = min(a.x1, b.x1) - max(a.x0, b.x0); h = min(a.y1, b.y1) - max(a.y0, b.y0)
-            assert not (w > 1.0 and h > 2.5), ("overlap", s, u)
+            if first.get_rotation() % 90 or second.get_rotation() % 90:
+                if w > -2 and h > -2 and not rotated_clearance(fig, first, second):
+                    raise ValueError(("ink overlap", s, u))
+            else:
+                assert not (w > 1.0 and h > 2.5), ("overlap", s, u)
     for ax in fig.axes:
         assert not ax.get_title()
     OUT.mkdir(parents=True, exist_ok=True)
