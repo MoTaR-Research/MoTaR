@@ -157,7 +157,17 @@ Values are percentage points. Each interval holds the 2.5 and 97.5 percentiles o
 
 The stored file was computed first, directly from the original scores. The script was then run on the complete original Falcon-7B traces of the five splits (26,400 texts), repacked into the shard format of `extract.py`, with no new model run. All ten rows matched the stored file to within 1.2e-14 percentage points. It was also checked against the routines above on synthetic data. `reported.py` confirms that the ten points and sample sizes follow from the other aggregate files, and that the two pooled intervals equal the earlier ones.
 
-## 9. Compare a replay with the stored results
+## 9. Score histograms of the HART drafts
+
+```bash
+python code/histograms.py --nts "$ASSETS/nts" --cache "$WORK/traces" --output "$WORK/histograms"
+```
+
+This counts the NTS and MoTaR test scores of the 8,000 HART texts by draft and prints the largest difference from the stored files behind Figure 5. The bins are fixed: width 0.01 from -0.30 to 0.70, closed on the left, so a score on an edge opens its bin. A score outside them stops the script, so none can be cut off. Only counts and quartiles are stored. The stored counts were made from the complete original scores after the test evaluation. The script was added later. Run on all 16,000 original scores, it gives the same counts. `code/tests/test_displays.py` checks that the stored counts are consistent with the stored AUROC of Level 2 and of the six draft pairs for both scores.
+
+`protocols/published_languages.csv` holds the 60 AUROC values that Ma et al. (2026) print in their Table 11, for four detectors, three levels and five languages. The 45 values of Fast-DetectGPT, Binoculars and IRM enter the language table of our appendix as reported results. The 15 NTS values serve as a check. All 15 of our reruns lie within half a printed unit of them. One differs in the displayed digits: English Level 1 is 0.7265 in our run, which our table shows as 0.727 and the NTS paper prints as 0.726. Outside English we reran only NTS.
+
+## 10. Compare a replay with the stored results
 
 ```bash
 python code/replay_check.py --primary "$WORK/primary" --effects "$WORK/effects" --diagnostics "$WORK/diagnostics" \

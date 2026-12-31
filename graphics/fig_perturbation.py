@@ -1,4 +1,4 @@
-"""AUROC on RAID by listed perturbation. The two scores sit on separate lines of a row, with the change printed at the right."""
+"""AUROC on RAID by listed perturbation. Both scores share one line per row, nested so that neither hides the other."""
 from style import *
 
 d = table("subgroups").query("split=='perturbation'").pivot(index="subgroup", columns="method", values="auc")
@@ -8,17 +8,18 @@ lab = {"none": "None", "alternative_spelling": "Spelling variant", "article_dele
 assert set(d.index) == set(lab)
 gain = 100 * (d["crc"] - d["r0"])
 order = ["none"] + list(gain.drop("none").sort_values(ascending=False).index)
-fig = canvas(COLUMN, 254)
-ax = axes(fig, 80, 29, 100, 196)
+fig = canvas(COLUMN, 206)
+ax = axes(fig, 80, 29, 102, 160)
 for i, k in enumerate(order):
-    y = len(order) - 1 - i
-    a, = ax.plot(d.r0[k], y + .2, ls="", marker="s", ms=5, mfc="white", mec=ORANGE, mew=1.3)
-    b, = ax.plot(d.crc[k], y - .2, ls="", marker="o", ms=5.2, color=BLUE)
-    ax.plot([d.r0[k], d.crc[k]], [y + .2, y - .2], color=RULE, lw=.9, zorder=1)
-    ax.text(1.135, y, f"{gain[k]:+.1f}".replace("-", "−"), ha="right", va="center")
-ax.text(1.135, 11.75, "Change (pp)", ha="right", va="bottom")
-ax.set(xlim=(.57, 1.0), ylim=(-.6, 11.6), xticks=[.6, .8, 1.0], yticks=range(12))
-ax.set_yticklabels([lab[k] for k in order[::-1]]); ax.tick_params(axis="y", length=0, pad=4)
+    y = len(order) - 1 - i + (.45 if k == "none" else 0) - (.45 if gain[k] < 0 else 0)
+    ax.plot([d.r0[k], d.crc[k]], [y, y], color=RULE, lw=1.1, zorder=1)
+    a, = ax.plot(d.r0[k], y, ls="", marker="s", ms=6.6, mfc="white", mec=ORANGE, mew=1.3, zorder=2)
+    b, = ax.plot(d.crc[k], y, ls="", marker="o", ms=4.2, color=BLUE, zorder=3)
+    ax.text(.545, y, lab[k], ha="right", va="center")
+    ax.text(1.145, y, f"{gain[k]:+.1f}".replace("-", "−"), ha="right", va="center")
+ax.text(1.145, 12.0, "pp", ha="right", va="bottom")
+ax.set(xlim=(.57, 1.0), ylim=(-1.0, 12.0), xticks=[.6, .7, .8, .9, 1.0], yticks=[])
+ax.set_xticklabels(["0.6", "0.7", "0.8", "0.9", "1"]); ax.spines["left"].set_visible(False)
 ax.set_xlabel("AUROC")
-legend(fig, ax, [a, b], ["NTS", "MoTaR"], 2, handlelength=1.0, gap=16)
+legend(fig, ax, [a, b], ["NTS", "MoTaR"], 2, handlelength=1.0, gap=3)
 save(fig, "fig_perturbation")

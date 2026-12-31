@@ -24,7 +24,7 @@ No model, GPU or text is needed.
 ```bash
 python -m pip install -r requirements-light.txt
 export PYTHONPATH="$PWD/code"
-python -m unittest discover -s code/tests   # 38 tests
+python -m unittest discover -s code/tests   # 49 tests
 python code/verify.py --files               # manifest and consistency of the aggregates
 python code/reported.py                     # selected statements of the paper against the aggregates
 ```
@@ -48,9 +48,10 @@ The score is not a probability. On EvoBench its modal term works against it, sho
 | `code/motar.py` | The score, from logits or from stored per-position statistics |
 | `code/detectors.py`, `dual.py`, `original_controls.py`, `likelihood.py` | NTS and the other published baselines |
 | `code/extract.py`, `evaluate.py`, `suite.py`, `paired.py` | Extraction, calibration, evaluation, ablations and bootstrap |
-| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `timing.py` | Secondary analyses |
+| `code/diagnostics.py`, `cohorts.py`, `upstream.py`, `transfer_intervals.py`, `extension_intervals.py`, `histograms.py`, `timing.py` | Secondary analyses |
 | `code/verify.py`, `reported.py`, `replay_check.py` | Checks of the aggregates, of selected statements in the paper and of a fresh replay |
-| `code/tests/` | Tests of the score, its identities and guards, ties, calibration, grouping, the baselines, the added intervals and the statement check. None needs a model |
+| `code/tests/` | Tests of the score, its identities and guards, ties, calibration, grouping, the baselines, the added intervals, the statement check, the score histograms and the drawing of Figure 2. None needs a model |
+| `graphics/` | Sources of the ten figures and 17 tables. `graphics/pipeline/` holds Figure 2 as an editable draw.io file and as SVG |
 | `protocols/` | Fixed configuration, development record, source revisions and checksums, published reference values |
 | `results/` | Aggregate results only. See `results/README.md` |
 
@@ -62,4 +63,4 @@ The package holds no texts, no document scores, no model weights and no third-pa
 
 ## Use of generative AI
 
-OpenAI Codex contributed to the design, implementation, execution and analysis of the experiments and to the original code and documentation. Anthropic Claude reviewed the code and results, added the identity tests, the check of selected statements and the script for the added intervals, renamed the method, and revised this documentation.
+OpenAI Codex contributed to the design, implementation, execution and analysis of the experiments and to the original code and documentation. Anthropic Claude reviewed the code and results, added the identity tests, the check of selected statements and the scripts for the added intervals and the histograms, renamed the method, drew the figures, and revised this documentation.

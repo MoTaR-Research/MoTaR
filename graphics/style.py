@@ -17,9 +17,11 @@ NAME = fm.FontProperties(fname=str(FONT)).get_name()
 COLUMN, TEXT = 219.086 / 72.27, 455.244 / 72.27      # ACL column and text widths, inches
 SIZE = 10.4                                           # between 10 pt captions and 10.95 pt body
 LOW, HIGH = 10 / 72.27 * 72, 10.95 / 72.27 * 72
-BLUE, ORANGE, GREEN = "#1f5fa8", "#d9730d", "#2f9e77"  # MoTaR, NTS, green accent
-PURPLE, OCHRE, TEAL = "#7a3fa0", "#b07a00", "#00869b"  # groupings that are not methods
-INK, RULE = "#111111", "#8a8a8a"
+BLUE, ORANGE = "#1f5fa8", "#d9730d"                    # MoTaR, NTS
+PURPLE, OCHRE = "#7a3fa0", "#b07a00"                   # machine and human drafts
+MODE, TAIL = "#00798c", "#b03a5b"                      # modal and tail terms, as in Figure 2
+INK, MID, PALE, RULE = "#111111", "#5f6b75", "#dde3e8", "#8a8a8a"
+DASH = (0, (4, 1.6))
 mpl.rcParams.update({
     "font.family": NAME, "font.size": SIZE, "axes.labelsize": SIZE, "xtick.labelsize": SIZE,
     "ytick.labelsize": SIZE, "legend.fontsize": SIZE, "axes.titlesize": SIZE, "font.weight": "normal",
@@ -28,6 +30,7 @@ mpl.rcParams.update({
     "xtick.color": INK, "ytick.color": INK, "xtick.major.size": 2.6, "ytick.major.size": 2.6,
     "xtick.major.width": .7, "ytick.major.width": .7, "xtick.major.pad": 2.2, "ytick.major.pad": 2.2,
     "axes.labelpad": 2.5, "pdf.fonttype": 42, "axes.unicode_minus": True, "legend.frameon": False,
+    "path.simplify": False,                          # keep every vertex, so that steps stay steps
     "text.usetex": False, "mathtext.default": "regular"})
 
 
