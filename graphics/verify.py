@@ -43,7 +43,12 @@ assert int(h.loc['entropy_native','wins'])==1610 and int(h.loc['crc','wins'])==1
 aa=load('ablation_paired').query("statistic=='auc' and reference=='no_mode'").set_index('task')
 c=load('contrasts').query("domain=='ALL' and task=='R2'").set_index("label")
 assert c.loc["1",'penalty']>c.loc["0",'penalty'] and aa.loc['R2','low']>0
-print('4–6: domain wins, family concordance and paired effect agree.')
+# The position-weighted endpoint is a difference of cumulative contributions.
+weighted = load("location_terms").groupby(["split", "category"]).penalty.sum()
+edited_gap = weighted["H_test", "G-edit"] - weighted["H_test", "H-edit"]
+evo_gap = weighted["E_all", "G"] - weighted["E_all", "H"]
+np.testing.assert_allclose([edited_gap, evo_gap], [-0.043, 0.058], rtol=0, atol=0.0005)
+print('4–6: domain wins, family concordance, cumulative gaps and paired effect agree.')
 fp=load('falcon_negative').query('task=="R2" and method in ["r0","crc"]')
 assert len(fp)==8
 for row in fp.itertuples():
@@ -56,6 +61,16 @@ assert [tbl.loc[t,'crc']-tbl.loc[t,'r0'] for t in ('F1','DEV05')]==[-4,5]
 u=load('operating_comparison').query('policy=="DEV05"')
 assert (u.dev_fp*20<=u.dev_n-u.dev_positive).all() and len(u)==48
 assert u.set_index('method').groupby('task').test_tp.idxmax().to_dict()==dict(R2='crc',H3='temp07',H2='crc',H1='binoculars')
+# Panel 7a shows four scores. The exception on L1 uses all twelve configurations.
+l1 = u.query("task == 'H1'").set_index("method")
+assert l1.index.is_unique and set(l1.index) == set(keys)
+negatives = l1.test_n - l1.test_positive
+assert (negatives > 0).all()
+test_fpr = 100 * l1.test_fp / negatives
+shown = test_fpr.loc[["crc", "r0", "binoculars", "temp07"]]
+assert set(test_fpr.index[test_fpr < 5]) == {"fast"} and (test_fpr > 5).sum() == 11
+np.testing.assert_allclose([shown.min(), shown.max(), test_fpr["fast"]],
+                           [5.40, 6.15, 4.40], atol=0.005, rtol=0)
 assert (gaps(load('length_comparison'),['task','low'],'auc')>0).sum()==11
 s=load('condition_comparison').query('group=="synonym" and method in @keys').set_index('method').auc
 assert len(s)==12 and (s>s.crc).sum()==7 and s.idxmax()=='fast'
@@ -64,6 +79,15 @@ lng=load('transfer_scores')
 assert len(lng)==75
 assert set(lng.method)=={'crc','r0','eq7','fastsame','temp07'}
 assert (lng.query("task=='H2'").set_index('method').groupby('language').auc.idxmax()=='crc').all()
+# Figure 10 excludes the two-model literature rows in Table 29.
+aucs = lng.pivot(index=["task", "language"], columns="method", values="auc")
+assert aucs.shape == (15, 5) and not aucs.isna().any().any()
+assert aucs.eq(aucs.max(axis=1), axis=0).sum(axis=1).eq(1).all()
+leaders = aucs.idxmax(axis=1)
+assert leaders[leaders != "crc"].to_dict() == {
+    ("H3", "ar"): "temp07", ("H3", "zh"): "temp07",
+    ("H1", "es"): "temp07", ("H1", "zh"): "temp07", ("H1", "fr"): "r0",
+}
 t=counts_at_budget(np.array([0,1,1,0]),np.array([.9,.9,.8,.2]),1)
 assert t[20][2]==t[20][3]==0
 print('7–10: Wilson intervals, operating points, locked tie, lengths, attack ranks and measured language comparisons agree.')

@@ -343,8 +343,11 @@ def collect():
     say("Section 5", "reaches 0.927 AUROC, below NTS at 0.943 (-1.59 pp [-2.27, -0.96]) "
         "and Binoculars at 0.969",
         evo.crc, evo.r0, *evo_interval("auc"), evo_dual.auc.binoculars)
-    say("Section 5", "changes the AUROC by -1.73 pp [-2.32, -1.26]", *ext("Evo_AUROC_crc_minus_no_mode"))
-    say("Section 5", "including the tail term by 1.55 pp [1.01, 2.10]", *ext("Evo_AUROC_crc_minus_no_tail"))
+    # The archive uses full minus ablated. For the gain on removal, reverse the interval.
+    full_minus_ablated, lo, hi = ext("Evo_AUROC_crc_minus_no_mode")
+    say("Section 5", "Removing the modal term raises AUROC by 1.73 pp [1.26, 2.32]",
+        -full_minus_ablated, -hi, -lo)
+    say("Section 5", "Removing the tail term lowers it by 1.55 pp [1.01, 2.10]", *ext("Evo_AUROC_crc_minus_no_tail"))
     say("Table 26", "logistic regression on 15 formatting features", same(features))
     say("Section 5", "reaches 0.959 AUROC on L1", probe.auc["test", "H1"])
     say("Section 5", "orders 3.4 to 5.0 pp more", order_gain[["R2", "H3", "H2"]].min(), order_gain[["R2", "H3", "H2"]].max())
