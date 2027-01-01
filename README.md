@@ -1,4 +1,4 @@
-# MoTaR: Detecting Machine-Generated Text with Mode-Tail Residuals
+# MoTaR: Detecting LLM-Generated Text with Mode-Tail Residuals
 
 Anonymous code for the paper of the same title. Mode-Tail Residuals (MoTaR) scores a text from one forward pass of a frozen causal language model. It combines a two-branch centered logit with two rank residuals: the modal residual (use of the model's top token relative to expectation) and the tail residual (avoidance of the rare end of the vocabulary).
 
